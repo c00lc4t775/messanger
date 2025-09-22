@@ -5,7 +5,10 @@ import { TabsProps } from 'antd';
 import { Content } from 'antd/es/layout/layout';
 import Paragraph from 'antd/es/typography/Paragraph';
 import Title from 'antd/es/typography/Title';
-import Cookies from 'js-cookie';
+import { useSelector } from 'react-redux';
+
+import { useLogoutMutation } from '@/store/authApi';
+import { selectUser } from '@/store/userSlice';
 
 import { AccountTab, GeneralTab } from '@/components/Tabs';
 
@@ -25,7 +28,9 @@ const items: TabsProps['items'] = [
 ];
 
 const Settings = () => {
-  const currentUser = Cookies.get('username') || '';
+  const user = useSelector(selectUser);
+  const currentUser = user?.username || '';
+  const [logout] = useLogoutMutation();
   return (
     <div className={styles.detailLayout}>
       <Content>
@@ -33,16 +38,14 @@ const Settings = () => {
           <div className={styles.header}>
             <div className={styles.avatar}>{currentUser[0]}</div>
             <div>
-              <Title level={3} style={{ marginBottom: 0 }}>
+              <Title level={3} className={styles.noMarginBottom}>
                 {currentUser}
               </Title>
             </div>
             <div className={styles.headerActions}>
               <Button
                 onClick={() => {
-                  Cookies.remove('access_token');
-                  Cookies.remove('username');
-                  window.location.reload();
+                  logout();
                 }}
                 shape="circle"
                 icon={

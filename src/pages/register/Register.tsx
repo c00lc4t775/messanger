@@ -2,10 +2,12 @@ import { Flex, Layout } from 'antd';
 
 import { RegisterForm } from '@/components/RegisterForm ';
 import { RegisterTittle } from '@/components/RegisterTittle';
+
+import styles from './Register.module.scss';
 export const Register = () => {
   return (
     <Layout>
-      <Flex gap={16} justify="center" align="center" style={{ height: '100%' }} vertical>
+      <Flex gap={16} justify="center" align="center" className={styles.fullHeight} vertical>
         <RegisterTittle />
         <RegisterForm />
       </Flex>

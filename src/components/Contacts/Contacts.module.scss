@@ -19,7 +19,7 @@
   align-items: center;
   gap: 8px;
   margin-bottom: 20px;
-  // background-color: $red;
+  // background-color: var(--red);
 
   .ant-input {
     flex: 1;
@@ -45,7 +45,6 @@
 .contactItem {
   cursor: pointer;
   border-radius: 8px;
-
   &:hover {
     background: var(--background);
   }

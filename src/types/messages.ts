@@ -1,34 +1,36 @@
-export interface ConversationRequest {
-  userId: number;
-}
-
-export interface User {
-  id: number;
-  username: string;
+export interface ConversationResponse {
+  messages: Message[];
+  pagination: {
+    totalPages: number;
+    currentPage: number;
+    totalItems: number;
+  };
 }
 
 export interface Message {
   id: number;
   text: string;
-  sender: User;
-  receiver: User;
+  sender: {
+    id: number;
+    username: string;
+  };
+  receiver: {
+    id: number;
+    username: string;
+  };
   createdAt: string;
-}
-export interface UserSafe {
-  id: number;
-  username: string;
 }
 
 export interface Dialog {
   id: number;
-  text: string;
+  lastMessage: string;
+  sender: {
+    id: number;
+    username: string;
+  };
+  receiver: {
+    id: number;
+    username: string;
+  };
   createdAt: string;
-  sender: UserSafe;
-  receiver: UserSafe;
-}
-
-export interface MessagesState {
-  messages: Message[];
-  connected: boolean;
-  dialogs: Dialog[];
 }

@@ -1,24 +1,27 @@
 import ActionButton from '@assets/_Action button.svg?react';
 import { skipToken } from '@reduxjs/toolkit/query';
-import { Avatar, Button, Divider, Input, Space, Spin } from 'antd';
+import { Avatar, Button, Divider, Input, message, Space, Spin } from 'antd';
 import Paragraph from 'antd/es/typography/Paragraph';
 import clsx from 'clsx';
-import Cookies from 'js-cookie';
 import { FC, useEffect, useState } from 'react';
 import { useMediaQuery } from 'react-responsive';
+import { useSelector } from 'react-redux';
 import { useParams } from 'react-router-dom';
 import { Virtuoso } from 'react-virtuoso';
 
+import { selectUser } from '@/store/userSlice';
+
 import { MessengerAbout } from '@/components/MessengerAbout/MessengerAbout';
 import { useGetConversationRestQuery, useSendMessageMutation } from '@/store/messagesApi';
-import { Message } from '@/types/messages';
+import { ConversationResponse, Message } from '@/types/messages';
 
 import styles from './ChatDetail.module.scss';
 
 const ChatDetail: FC = () => {
   const { id } = useParams<{ id: string }>();
   const userId = id ? Number(id) : null;
-  const currentUser = Cookies.get('username');
+  const user = useSelector(selectUser);
+  const currentUser = user?.username;
 
   const [page, setPage] = useState(1);
   const [newMessage, setNewMessage] = useState('');
@@ -29,11 +32,12 @@ const ChatDetail: FC = () => {
     data: conversationData,
     isLoading,
     isError,
+    error,
   } = useGetConversationRestQuery(userId ? { userId, limit, page } : skipToken, {
     refetchOnMountOrArgChange: true,
     refetchOnFocus: true,
     refetchOnReconnect: true,
-  });
+  }) as { data: ConversationResponse | undefined; isLoading: boolean; isError: boolean; error: any };
 
   const [sendMessage] = useSendMessageMutation();
 
@@ -47,14 +51,22 @@ const ChatDetail: FC = () => {
   const handleSend = async () => {
     if (!newMessage.trim() || !userId) return;
 
-    await sendMessage({ text: newMessage, receiverId: userId });
-    setNewMessage('');
+    try {
+      const result = await sendMessage({ text: newMessage, receiverId: userId }).unwrap();
+      // Убираем проверку на result?.message, так как она вызывает ошибку типизации
+      setNewMessage('');
+      message.success('Message sent');
+    } catch (error: any) {
+      const errorMessage = error?.data?.message || 'error';
+      console.error('', errorMessage);
+      message.error(`${errorMessage}`);
+    }
   };
 
   if (!id) return <MessengerAbout />;
-  if (userId === null || isNaN(userId)) return <div>Неверный ID чата</div>;
+  if (userId === null || isNaN(userId)) return <div>unavalible ID </div>;
   if (isLoading && page === 1) return <Spin size="large" />;
-  if (isError) return <div>Ошибка при загрузке сообщений</div>;
+  if (isError) return <div>{error?.data?.message || 'error'}</div>;
 
   return (
     <div className={styles.chatLayout}>
@@ -77,7 +89,7 @@ const ChatDetail: FC = () => {
               const isCurrentUser = item.sender.username === currentUser;
               return (
                 <div
-                  key={item.id}
+                  key={index}
                   className={clsx(styles.messageRow, {
                     [styles.right]: isCurrentUser,
                     [styles.left]: !isCurrentUser,
@@ -90,8 +102,8 @@ const ChatDetail: FC = () => {
                       [styles.other]: !isCurrentUser,
                     })}
                   >
-                    {!isCurrentUser && <div style={{ fontWeight: 600, marginBottom: 4 }}>{item.sender.username}</div>}
-                    <Paragraph style={{ margin: 0 }}>{item.text}</Paragraph>
+                    {!isCurrentUser && <div className={styles.senderName}>{item.sender.username}</div>}
+                    <Paragraph className={styles.messageText}>{item.text}</Paragraph>
                     <div className={styles.messageMeta}>{new Date(item.createdAt).toLocaleString()}</div>
                   </div>
                 </div>

@@ -11,6 +11,7 @@ import { Error } from '@/pages/error/Error';
 
 import ChatDetail from './components/ChatDetail/ChatDetail';
 import { ProtectedRoute } from './components/ProtectedRoute/ProtectedRoute';
+import styles from './main.module.scss';
 import { Register } from './pages/register/Register';
 import { store } from './store';
 import { themeCust } from './utils/theme';
@@ -24,7 +25,7 @@ const router = createBrowserRouter([
     element: (
       <Suspense
         fallback={
-          <Flex justify="center" align="center" style={{ height: '90vh' }}>
+          <Flex justify="center" align="center" className={styles.vh90}>
             <Spin tip="Loading" size="large"></Spin>
           </Flex>
         }
@@ -40,7 +41,7 @@ const router = createBrowserRouter([
         element: (
           <Suspense
             fallback={
-              <Flex justify="center" align="center" style={{ height: '90vh' }}>
+              <Flex justify="center" align="center" className={styles.vh90}>
                 <Spin tip="Loading" size="large"></Spin>
               </Flex>
             }
@@ -56,7 +57,7 @@ const router = createBrowserRouter([
     element: (
       <Suspense
         fallback={
-          <Flex justify="center" align="center" style={{ height: '90vh' }}>
+          <Flex justify="center" align="center" className={styles.vh90}>
             <Spin tip="Loading" size="large"></Spin>
           </Flex>
         }
@@ -70,7 +71,7 @@ const router = createBrowserRouter([
     element: (
       <Suspense
         fallback={
-          <Flex justify="center" align="center" style={{ height: '90vh' }}>
+          <Flex justify="center" align="center" className={styles.vh90}>
             <Spin tip="Loading" size="large"></Spin>
           </Flex>
         }
@@ -84,7 +85,7 @@ const router = createBrowserRouter([
     element: (
       <Suspense
         fallback={
-          <Flex justify="center" align="center" style={{ height: '90vh' }}>
+          <Flex justify="center" align="center" className={styles.vh90}>
             <Spin tip="Loading" size="large"></Spin>
           </Flex>
         }

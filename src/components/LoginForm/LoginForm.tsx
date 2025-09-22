@@ -2,44 +2,55 @@ import { Button, Checkbox, Form, FormProps, Input } from 'antd';
 import { useEffect } from 'react';
 import { useCookies } from 'react-cookie';
 import { Link, useNavigate } from 'react-router';
+import { useSelector } from 'react-redux';
 
 import { useCheckTokenMutation, useLoginMutation } from '@/store/authApi';
 import { Login } from '@/types/login';
+import { selectIsAuthenticated } from '@/store/userSlice';
+
+import styles from './LoginForm.module.scss';
 
 export const LoginForm = () => {
   const [login, { isLoading, error }] = useLoginMutation();
-  const [cookies, setCookie] = useCookies(['access_token', 'username']);
+  const [cookies, setCookie] = useCookies(['access_token']);
   const [checkToken] = useCheckTokenMutation();
+  const isAuthenticated = useSelector(selectIsAuthenticated);
 
   const navigate = useNavigate();
+  
   useEffect(() => {
+    // Проверяем токен только для установки данных в Redux
     const validateToken = async () => {
       try {
-        const data = await checkToken({ token: cookies.access_token }).unwrap();
-        setCookie('username', data.username, {
-          path: '/',
-          maxAge: 60 * 60 * 24 * 30,
-          sameSite: 'lax',
-        });
+        await checkToken({ token: cookies.access_token }).unwrap();
+        // Данные пользователя теперь сохраняются в Redux через onQueryStarted в authApi
       } catch (error) {
         console.error('Token validation failed:', error);
       }
     };
+    
     if (cookies.access_token) {
       validateToken();
     }
-  }, [checkToken, cookies.access_token, setCookie]);
+  }, [checkToken, cookies.access_token]);
+  
+  // Редирект при успешной авторизации
+  useEffect(() => {
+    if (isAuthenticated) {
+      navigate('/chat');
+    }
+  }, [isAuthenticated, navigate]);
 
   const onFinish: FormProps<Login>['onFinish'] = async (values) => {
     try {
       const res = await login({ username: values.username, password: values.password }).unwrap();
+      // Сохраняем только токен в куках
       setCookie('access_token', res.access_token, {
         path: '/',
         maxAge: 60 * 60 * 24 * 30,
         sameSite: 'lax',
       });
-
-      navigate('/chat');
+      // Редирект происходит в useEffect при изменении isAuthenticated
     } catch (err) {
       console.error('Login failed:', err);
     }
@@ -76,11 +87,11 @@ export const LoginForm = () => {
         </Button>
       </Form.Item>
 
-      <Form.Item style={{ textAlign: 'center' }}>
+      <Form.Item className={styles.centerText}>
         Don't have an account? <Link to="/register">Sign up</Link>
       </Form.Item>
 
-      {error && <div style={{ color: 'red' }}>Login failed. Check credentials.</div>}
+      {error ? <div className={styles.errorText}>Login failed. Check credentials.</div> : null}
     </Form>
   );
 };

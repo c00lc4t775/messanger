@@ -1,19 +1,19 @@
-import { Button, Divider,Layout } from "antd";
-import { Content } from "antd/es/layout/layout";
-import Paragraph from "antd/es/typography/Paragraph";
-import Title from "antd/es/typography/Title";
-import { FC } from "react";
-import { useSelector } from "react-redux";
+import { Button, Divider, Layout } from 'antd';
+import { Content } from 'antd/es/layout/layout';
+import Paragraph from 'antd/es/typography/Paragraph';
+import Title from 'antd/es/typography/Title';
+import { FC } from 'react';
+import { useSelector } from 'react-redux';
 
-import { MessengerAbout } from "@/components/MessengerAbout/MessengerAbout";
+import { MessengerAbout } from '@/components/MessengerAbout/MessengerAbout';
 
-import { RootState } from "../../store";
-import styles from "./ContactDetail.module.scss";
+import { RootState } from '../../store';
+import styles from './ContactDetail.module.scss';
 interface ChatDetailProps {
   id: number | null;
 }
 
-const ContactDetail: FC<ChatDetailProps> = ({id}) => {
+const ContactDetail: FC<ChatDetailProps> = ({ id }) => {
   const contacts = useSelector((state: RootState) => state.contacts);
   const contact = contacts.find((c) => c.id === id);
 
@@ -27,12 +27,10 @@ const ContactDetail: FC<ChatDetailProps> = ({id}) => {
             <div className={styles.header}>
               <div className={styles.avatar}>{contact.name[0]}</div>
               <div>
-                <Title level={3} style={{ marginBottom: 0 }}>
+                <Title level={3} className={styles.noMarginBottom}>
                   {contact.name}
                 </Title>
-                <Paragraph style={{ marginBottom: 0 }}>
-                  {contact.number}
-                </Paragraph>
+                <Paragraph className={styles.noMarginBottom}>{contact.number}</Paragraph>
               </div>
               <div className={styles.headerActions}>
                 <Button shape="circle" icon={<span>💬</span>} />
@@ -48,7 +46,7 @@ const ContactDetail: FC<ChatDetailProps> = ({id}) => {
               </Paragraph>
               <Paragraph>
                 Email
-                <br /> {contact.email || "Not provided"}
+                <br /> {contact.email || 'Not provided'}
               </Paragraph>
             </div>
           </div>

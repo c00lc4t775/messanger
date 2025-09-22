@@ -1,5 +1,5 @@
 .detailLayout {
-  background: --background;
+  background: var(--background);
   border-radius: 16px;
   min-height: 100%;
   padding: 0;
@@ -100,4 +100,8 @@
   text-align: center;
   cursor: pointer;
   transition: background 0.3s;
+}
+
+.noMarginBottom {
+  margin-bottom: 0;
 }

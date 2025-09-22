@@ -1,27 +1,39 @@
 import { Button, Checkbox, Form, FormProps, Input } from 'antd';
+import { useEffect } from 'react';
 import { useCookies } from 'react-cookie';
 import { Link } from 'react-router';
 import { useNavigate } from 'react-router';
+import { useSelector } from 'react-redux';
 
 import { useRegisterMutation } from '@/store/authApi';
 import { Login } from '@/types/login';
+import { selectIsAuthenticated } from '@/store/userSlice';
+
+import styles from './RegisterForm.module.scss';
 export const RegisterForm = () => {
   const [login, { isLoading, error }] = useRegisterMutation();
-  const [cookies, setCookie] = useCookies(['access_token', 'username']);
+  const [cookies, setCookie] = useCookies(['access_token']);
   const navigate = useNavigate();
+  const isAuthenticated = useSelector(selectIsAuthenticated);
+  
+  // Редирект при успешной авторизации
+  useEffect(() => {
+    if (isAuthenticated) {
+      navigate('/chat');
+    }
+  }, [isAuthenticated, navigate]);
   const onFinish: FormProps<Login>['onFinish'] = async (values) => {
     try {
       const res = await login({ username: values.username, password: values.password }).unwrap();
-      console.log('Logged in:', res);
+      console.log('Registered:', res);
       setCookie('access_token', res.access_token, {
         path: '/',
         maxAge: 60 * 60 * 24 * 30,
         sameSite: 'lax',
       });
-
-      navigate('/chat');
+      // Редирект происходит в useEffect при изменении isAuthenticated
     } catch (err) {
-      console.error('Login failed:', err);
+      console.error('Registration failed:', err);
     }
   };
 
@@ -56,11 +68,11 @@ export const RegisterForm = () => {
         </Button>
       </Form.Item>
 
-      <Form.Item style={{ textAlign: 'center' }}>
+      <Form.Item className={styles.centerText}>
         Don't have an account? <Link to="/register">Sign up</Link>
       </Form.Item>
 
-      {error && <div style={{ color: 'red' }}>Login failed. Check credentials.</div>}
+      {error ? <div className={styles.errorText}>Registration failed. Check credentials.</div> : null}
     </Form>
   );
 };
