@@ -94,7 +94,7 @@
 
 .detailFooter {
   padding: 16px 24px;
-  border-top: 1px solid #e6ebf1;
+  border-top: 1px solid var(--line);
   display: flex;
   justify-content: flex-end;
   gap: 12px;
@@ -111,11 +111,15 @@
 
   &.primary {
     background: var(--blue);
-    color: #fff;
+    color: var(--shape);
     border: none;
 
     &:hover {
-      background: var(-blue-light);
+      background: var(--blue-light);
     }
   }
+}
+
+.noMarginBottom {
+  margin-bottom: 0;
 }

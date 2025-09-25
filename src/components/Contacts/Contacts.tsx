@@ -1,10 +1,13 @@
 import { PlusOutlined, SearchOutlined } from '@ant-design/icons';
+import { skipToken } from '@reduxjs/toolkit/query';
 import { Avatar, Divider, Input, List } from 'antd';
 import Title from 'antd/es/typography/Title';
-import Cookies from 'js-cookie';
 import { useState } from 'react';
 import { useMediaQuery } from 'react-responsive';
+import { useSelector } from 'react-redux';
 import { Link, Outlet } from 'react-router-dom';
+
+import { selectUser } from '@/store/userSlice';
 
 import { useGetContactsQuery } from '@/store/contactApi';
 
@@ -12,8 +15,9 @@ import styles from './Contacts.module.scss';
 export const Contacts = () => {
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const isMobile = useMediaQuery({ maxWidth: 600 });
-  const currentUser = Cookies.get('username');
-  const { data: contacts } = useGetContactsQuery(String(currentUser));
+  const user = useSelector(selectUser);
+  const currentUser = user?.username;
+  const { data: contacts } = useGetContactsQuery(currentUser ? String(currentUser) : skipToken);
 
   return (
     <div className={styles.wrapper}>

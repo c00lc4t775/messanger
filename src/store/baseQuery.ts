@@ -2,7 +2,6 @@ import { BaseQueryFn, FetchArgs, fetchBaseQuery, FetchBaseQueryError } from '@re
 
 import { RefreshTokenResponse } from '@/types/login';
 import { TokenService } from '@/utils/tokenService';
-
 export const baseQuery = fetchBaseQuery({
   baseUrl: 'http://localhost:3000',
   prepareHeaders: (headers) => {
@@ -42,8 +41,12 @@ export const baseQueryWithReauth: BaseQueryFn<string | FetchArgs, unknown, Fetch
           );
 
           if (refreshResult.data) {
-            const tokens = refreshResult.data as RefreshTokenResponse;
-            TokenService.setTokens(tokens);
+            const response = refreshResult.data as RefreshTokenResponse;
+            // Update tokens with the correct field names
+            TokenService.setTokens({
+              accessToken: response.access_token,
+              refreshToken: refreshToken, // Keep the same refresh token
+            });
 
             pendingRequests.forEach((callback) => callback());
             pendingRequests = [];

@@ -6,5 +6,9 @@
   height: 100%;
   color: var(--text-body);
   text-align: center;
-  background-color: --background;
+  background-color: var(--background);
+}
+
+.margin20 {
+  margin: 20px;
 }

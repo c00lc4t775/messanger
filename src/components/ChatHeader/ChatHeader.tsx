@@ -2,11 +2,12 @@ import { ArrowLeftOutlined } from '@ant-design/icons';
 import { Avatar, Button, Divider, Flex, Space, Spin } from 'antd';
 import { Content } from 'antd/es/layout/layout';
 import Title from 'antd/es/typography/Title';
-import Cookies from 'js-cookie';
 import { FC } from 'react';
+import { useSelector } from 'react-redux';
 import { useMediaQuery } from 'react-responsive';
 import { Link } from 'react-router';
 
+import { selectUser } from '@/store/userSlice';
 import { Message } from '@/types/messages';
 
 import styles from './ChatHeader.module.scss';
@@ -16,10 +17,12 @@ interface HeaderProps {
 }
 
 export const ChatHeader: FC<HeaderProps> = ({ userName }) => {
-  const currentUser = Cookies.get('username');
+  const user = useSelector(selectUser);
+  const currentUser = user?.username;
   const isMobile = useMediaQuery({ maxWidth: 600 });
 
   const dialog = userName?.[0];
+  console.log(dialog);
 
   if (!dialog) {
     return (

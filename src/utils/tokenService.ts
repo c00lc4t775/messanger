@@ -6,17 +6,17 @@ export interface Tokens {
 }
 
 export const TokenService = {
-  getAccessToken: (): string | undefined => Cookies.get('token'),
-  getRefreshToken: (): string | undefined => Cookies.get('refreshToken'),
+  getAccessToken: (): string | undefined => Cookies.get('access_token'),
+  getRefreshToken: (): string | undefined => Cookies.get('refresh_token'),
 
   setTokens: ({ accessToken, refreshToken }: Tokens): void => {
-    Cookies.set('token', accessToken);
-    Cookies.set('refreshToken', refreshToken);
+    Cookies.set('access_token', accessToken);
+    Cookies.set('refresh_token', refreshToken);
   },
 
   clearTokens: (): void => {
-    Cookies.remove('token');
-    Cookies.remove('refreshToken');
+    Cookies.remove('access_token');
+    Cookies.remove('refresh_token');
   },
 
   isTokenExpired: (token: string): boolean => {

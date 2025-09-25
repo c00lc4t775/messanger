@@ -3,11 +3,14 @@ import { Button, Divider } from 'antd';
 import { Tabs } from 'antd';
 import { TabsProps } from 'antd';
 import { Content } from 'antd/es/layout/layout';
-import Paragraph from 'antd/es/typography/Paragraph';
 import Title from 'antd/es/typography/Title';
-import Cookies from 'js-cookie';
+import { useDispatch } from 'react-redux';
+import { useNavigate } from 'react-router-dom';
 
 import { AccountTab, GeneralTab } from '@/components/Tabs';
+import { useUser } from '@/hooks/useUser';
+import { clearUser } from '@/store/userSlice';
+import { TokenService } from '@/utils/tokenService';
 
 import styles from './Settings.module.scss';
 
@@ -25,7 +28,19 @@ const items: TabsProps['items'] = [
 ];
 
 const Settings = () => {
-  const currentUser = Cookies.get('username') || '';
+  const user = useUser();
+  const currentUser = user?.username || '';
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    // Clear tokens from storage
+    TokenService.clearTokens();
+    // Clear user from Redux store
+    dispatch(clearUser());
+    // Redirect to login page
+    navigate('/login');
+  };
   return (
     <div className={styles.detailLayout}>
       <Content>
@@ -33,17 +48,13 @@ const Settings = () => {
           <div className={styles.header}>
             <div className={styles.avatar}>{currentUser[0]}</div>
             <div>
-              <Title level={3} style={{ marginBottom: 0 }}>
+              <Title level={3} className={styles.noMarginBottom}>
                 {currentUser}
               </Title>
             </div>
             <div className={styles.headerActions}>
               <Button
-                onClick={() => {
-                  Cookies.remove('access_token');
-                  Cookies.remove('username');
-                  window.location.reload();
-                }}
+                onClick={handleLogout}
                 shape="circle"
                 icon={
                   <span>

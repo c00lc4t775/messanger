@@ -1,34 +1,41 @@
 import { Button, Checkbox, Form, FormProps, Input } from 'antd';
 import { useEffect } from 'react';
 import { useCookies } from 'react-cookie';
-import { Link, useNavigate } from 'react-router';
+import { useSelector } from 'react-redux';
+import { Link, Navigate, useNavigate } from 'react-router';
 
 import { useCheckTokenMutation, useLoginMutation } from '@/store/authApi';
+import { selectIsAuthenticated } from '@/store/userSlice';
 import { Login } from '@/types/login';
+import { AppRoutes } from '@/utils/routes';
+
+import styles from './LoginForm.module.scss';
 
 export const LoginForm = () => {
   const [login, { isLoading, error }] = useLoginMutation();
-  const [cookies, setCookie] = useCookies(['access_token', 'username']);
+  const [cookies, setCookie] = useCookies(['access_token']);
   const [checkToken] = useCheckTokenMutation();
+  const isAuthenticated = useSelector(selectIsAuthenticated);
 
   const navigate = useNavigate();
+
   useEffect(() => {
     const validateToken = async () => {
       try {
-        const data = await checkToken({ token: cookies.access_token }).unwrap();
-        setCookie('username', data.username, {
-          path: '/',
-          maxAge: 60 * 60 * 24 * 30,
-          sameSite: 'lax',
-        });
+        await checkToken({ token: cookies.access_token }).unwrap();
       } catch (error) {
         console.error('Token validation failed:', error);
       }
     };
+
     if (cookies.access_token) {
       validateToken();
     }
-  }, [checkToken, cookies.access_token, setCookie]);
+  }, [checkToken, cookies.access_token]);
+
+  if (isAuthenticated) {
+    return <Navigate to={AppRoutes.CHAT} replace />;
+  }
 
   const onFinish: FormProps<Login>['onFinish'] = async (values) => {
     try {
@@ -38,8 +45,6 @@ export const LoginForm = () => {
         maxAge: 60 * 60 * 24 * 30,
         sameSite: 'lax',
       });
-
-      navigate('/chat');
     } catch (err) {
       console.error('Login failed:', err);
     }
@@ -76,11 +81,11 @@ export const LoginForm = () => {
         </Button>
       </Form.Item>
 
-      <Form.Item style={{ textAlign: 'center' }}>
+      <Form.Item className={styles.centerText}>
         Don't have an account? <Link to="/register">Sign up</Link>
       </Form.Item>
 
-      {error && <div style={{ color: 'red' }}>Login failed. Check credentials.</div>}
+      {error ? <div className={styles.errorText}>Login failed. Check credentials.</div> : null}
     </Form>
   );
 };
