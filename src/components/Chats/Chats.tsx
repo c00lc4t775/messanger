@@ -5,10 +5,12 @@ import clsx from 'clsx';
 import Cookies from 'js-cookie';
 import { FC, useState } from 'react';
 import { useMediaQuery } from 'react-responsive';
-import { Link, Outlet } from 'react-router-dom';
+import { generatePath, Link, Outlet } from 'react-router-dom';
 
+import { useUser } from '@/hooks/useUser';
 import { useGetDialogsQuery } from '@/store/messagesApi';
 import type { Dialog } from '@/types/messages';
+import { AppRoutes } from '@/utils';
 
 import styles from './Chats.module.scss';
 
@@ -17,6 +19,7 @@ const { Title, Text } = Typography;
 const Chats: FC = () => {
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [searchText, setSearchText] = useState('');
+  const currentUser = useUser().username;
   const [isCollapsed, setCollapsed] = useState(true);
   const isMobile = useMediaQuery({ maxWidth: 600 });
 
@@ -31,10 +34,8 @@ const Chats: FC = () => {
   console.log(data);
 
   const dialogsArray = data ?? [];
-  const currentUser = Cookies.get('username') || '';
 
-  const toggleCollapse = () => setCollapsed(!isCollapsed);
-
+  const toggleCollapse = () => setCollapsed((prev) => !prev);
   return (
     <div className={styles.wrapper}>
       {(!isMobile || !selectedId) && (
@@ -79,7 +80,7 @@ const Chats: FC = () => {
                     item.sender.username !== currentUser ? item.sender.username : item.receiver.username;
 
                   return (
-                    <Link to={`/chat/${companionId}`} className={styles.chatLink}>
+                    <Link to={generatePath(AppRoutes.CHAT_DETAIL, { id: companionId })} className={styles.chatLink}>
                       <List.Item
                         className={clsx(styles.chatItem, { [styles.active]: selectedId === companionId })}
                         onClick={() => setSelectedId(companionId)}

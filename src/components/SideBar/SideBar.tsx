@@ -25,27 +25,27 @@ const SideBar: React.FC = () => {
   const topMenu = [
     {
       key: 'logo',
-      icon: <Logo className={styles.iconMarginLeft10} width={widhtIcon} height={heightIcon} />,
+      icon: <Logo width={widhtIcon} height={heightIcon} />,
       disabled: true,
     },
     {
       key: 'chats',
-      icon: <ChatBot className={styles.iconMarginLeft10} width={widhtIcon} height={heightIcon} />,
+      icon: <ChatBot width={widhtIcon} height={heightIcon} />,
     },
     {
       key: 'contacts',
-      icon: <UserMultiple className={styles.iconMarginLeft10} width={widhtIcon} height={heightIcon} />,
+      icon: <UserMultiple width={widhtIcon} height={heightIcon} />,
     },
   ];
 
   const bottomMenu = [
     {
       key: 'settings',
-      icon: <Setting className={styles.iconMarginLeft10} width={widhtIcon} height={heightIcon} />,
+      icon: <Setting width={widhtIcon} height={heightIcon} />,
     },
     {
       key: 'stars',
-      icon: <Star className={styles.iconMarginLeft10} width={widhtIcon} height={heightIcon} />,
+      icon: <Star width={widhtIcon} height={heightIcon} />,
     },
   ];
 

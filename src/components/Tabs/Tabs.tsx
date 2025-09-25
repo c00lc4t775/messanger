@@ -1,4 +1,4 @@
-import { Button, Checkbox, Input, Select, Switch } from 'antd';
+import { Button, Checkbox, Input, Switch } from 'antd';
 import Paragraph from 'antd/es/typography/Paragraph';
 import Title from 'antd/es/typography/Title';
 import React, { useState } from 'react';
@@ -6,12 +6,14 @@ import React, { useState } from 'react';
 import styles from './Tabs.module.scss';
 
 export const GeneralTab: React.FC = () => {
-  const [pushEnabled, setPushEnabled] = useState(Boolean);
+  const [pushEnabled, setPushEnabled] = useState(false);
+
   return (
     <div className={styles.infoBlock}>
       <Title level={5} className={styles.noMargin}>
         General
       </Title>
+
       <div>
         <b>Login</b>
         <div>
@@ -20,30 +22,20 @@ export const GeneralTab: React.FC = () => {
             checked={pushEnabled}
             onChange={setPushEnabled}
           />
-          <span className={styles.marginLeft8}>On</span>
+          <span className={styles.spacingLeftSmall}>On</span>
         </div>
       </div>
-      <div>
-        <b>Language</b>
-        <Select
-          defaultValue="default"
-          className={styles.selectWidth240}
-          options={[
-            { value: 'default', label: 'Default' },
-            { value: 'en', label: 'English' },
-            { value: 'ru', label: 'Русский' },
-          ]}
-        />
-      </div>
+
       <div>
         <b>Password</b>
-        <div className={styles.columnGap6}>
+        <div className={styles.verticalCompact}>
           <Checkbox defaultChecked>Photo</Checkbox>
           <Checkbox defaultChecked>Audio</Checkbox>
           <Checkbox defaultChecked>Video</Checkbox>
           <Checkbox>Document</Checkbox>
         </div>
       </div>
+
       <div>
         <b>Messages</b>
         <Button size="small">Archive all</Button>
@@ -84,12 +76,15 @@ export const AccountTab: React.FC = () => {
 
 export const NotificationTab: React.FC = () => {
   const [pushEnabled, setPushEnabled] = useState<boolean>(true);
+
   return (
     <div className={styles.infoBlock}>
       <Title level={5} className={styles.noMargin}>
         General
       </Title>
+
       <Paragraph>Receive notifications for comments, tags, change request and any new activity.</Paragraph>
+
       <div>
         <b>Communication</b>
         <div>
@@ -98,7 +93,7 @@ export const NotificationTab: React.FC = () => {
             checked={pushEnabled}
             onChange={setPushEnabled}
           />
-          <span className={styles.marginLeft8}>Push</span>
+          <span className={styles.spacingLeftSmall}>Push</span>
         </div>
       </div>
     </div>

@@ -3,14 +3,14 @@ import { Button, Divider } from 'antd';
 import { Tabs } from 'antd';
 import { TabsProps } from 'antd';
 import { Content } from 'antd/es/layout/layout';
-import Paragraph from 'antd/es/typography/Paragraph';
 import Title from 'antd/es/typography/Title';
-import { useSelector } from 'react-redux';
-
-import { useLogoutMutation } from '@/store/authApi';
-import { selectUser } from '@/store/userSlice';
+import { useDispatch } from 'react-redux';
+import { useNavigate } from 'react-router-dom';
 
 import { AccountTab, GeneralTab } from '@/components/Tabs';
+import { useUser } from '@/hooks/useUser';
+import { clearUser } from '@/store/userSlice';
+import { TokenService } from '@/utils/tokenService';
 
 import styles from './Settings.module.scss';
 
@@ -28,9 +28,19 @@ const items: TabsProps['items'] = [
 ];
 
 const Settings = () => {
-  const user = useSelector(selectUser);
+  const user = useUser();
   const currentUser = user?.username || '';
-  const [logout] = useLogoutMutation();
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    // Clear tokens from storage
+    TokenService.clearTokens();
+    // Clear user from Redux store
+    dispatch(clearUser());
+    // Redirect to login page
+    navigate('/login');
+  };
   return (
     <div className={styles.detailLayout}>
       <Content>
@@ -44,9 +54,7 @@ const Settings = () => {
             </div>
             <div className={styles.headerActions}>
               <Button
-                onClick={() => {
-                  logout();
-                }}
+                onClick={handleLogout}
                 shape="circle"
                 icon={
                   <span>

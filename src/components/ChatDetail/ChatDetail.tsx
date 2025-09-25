@@ -3,24 +3,23 @@ import { skipToken } from '@reduxjs/toolkit/query';
 import { Avatar, Button, Divider, Input, message, Space, Spin } from 'antd';
 import Paragraph from 'antd/es/typography/Paragraph';
 import clsx from 'clsx';
-import { FC, useEffect, useState } from 'react';
+import { FC, useState } from 'react';
 import { useMediaQuery } from 'react-responsive';
-import { useSelector } from 'react-redux';
-import { useParams } from 'react-router-dom';
+import { data, useParams } from 'react-router-dom';
 import { Virtuoso } from 'react-virtuoso';
 
-import { selectUser } from '@/store/userSlice';
-
 import { MessengerAbout } from '@/components/MessengerAbout/MessengerAbout';
+import { useUser } from '@/hooks/useUser';
 import { useGetConversationRestQuery, useSendMessageMutation } from '@/store/messagesApi';
-import { ConversationResponse, Message } from '@/types/messages';
+import { Message } from '@/types/messages';
 
+import { ChatHeader } from '../ChatHeader';
 import styles from './ChatDetail.module.scss';
 
 const ChatDetail: FC = () => {
   const { id } = useParams<{ id: string }>();
   const userId = id ? Number(id) : null;
-  const user = useSelector(selectUser);
+  const user = useUser();
   const currentUser = user?.username;
 
   const [page, setPage] = useState(1);
@@ -33,29 +32,22 @@ const ChatDetail: FC = () => {
     isLoading,
     isError,
     error,
-  } = useGetConversationRestQuery(userId ? { userId, limit, page } : skipToken, {
-    refetchOnMountOrArgChange: true,
-    refetchOnFocus: true,
-    refetchOnReconnect: true,
-  }) as { data: ConversationResponse | undefined; isLoading: boolean; isError: boolean; error: any };
+  } = useGetConversationRestQuery(userId ? { userId, limit, page } : skipToken);
 
   const [sendMessage] = useSendMessageMutation();
-
-  useEffect(() => {
-    if (conversationData?.pagination.totalPages) {
-      setPage(conversationData.pagination.totalPages);
+  const handleStartReached = () => {
+    if (!conversationData) return;
+    if (page > 1) {
+      setPage((prev) => prev - 1);
     }
-    setNewMessage('');
-  }, [id, conversationData?.pagination.totalPages]);
+  };
 
   const handleSend = async () => {
     if (!newMessage.trim() || !userId) return;
 
     try {
       const result = await sendMessage({ text: newMessage, receiverId: userId }).unwrap();
-      // Убираем проверку на result?.message, так как она вызывает ошибку типизации
       setNewMessage('');
-      message.success('Message sent');
     } catch (error: any) {
       const errorMessage = error?.data?.message || 'error';
       console.error('', errorMessage);
@@ -70,6 +62,7 @@ const ChatDetail: FC = () => {
 
   return (
     <div className={styles.chatLayout}>
+      <ChatHeader userName={conversationData?.messages || []} />
       <div className={styles.chatWrapper}>
         <Divider className={styles.divider} />
 
@@ -77,10 +70,7 @@ const ChatDetail: FC = () => {
           <Virtuoso
             data={conversationData?.messages ?? []}
             startReached={() => {
-              if (!conversationData) return;
-              if (page > 1) {
-                setPage((prev) => prev - 1);
-              }
+              handleStartReached();
             }}
             overscan={200}
             followOutput="auto"

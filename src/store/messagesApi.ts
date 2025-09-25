@@ -60,8 +60,8 @@ export const messagesApi = createApi({
         } else {
           const existingIds = new Set(cache.messages.map((m) => m.id));
           const newMessages = incoming.messages.filter((m) => !existingIds.has(m.id));
-          cache.messages = [...cache.messages, ...newMessages].sort((a, b) => 
-            new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+          cache.messages = [...cache.messages, ...newMessages].sort(
+            (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
           );
         }
         cache.pagination = incoming.pagination;
@@ -78,23 +78,21 @@ export const messagesApi = createApi({
           const messageHandler = (data: SocketMessage) => {
             updateCachedData((draft) => {
               const newMessage: Message = {
-                id: Date.now(), // временный ID до обновления с сервера
+                id: 0,
                 text: data.message,
                 sender: {
                   id: userId,
-                  username: data.from
+                  username: data.from,
                 },
                 receiver: {
                   id: userId,
-                  username: ''
+                  username: '',
                 },
-                createdAt: data.timestamp
+                createdAt: data.timestamp,
               };
               if (!draft.messages.some((m) => m.text === newMessage.text && m.createdAt === newMessage.createdAt)) {
                 draft.messages.push(newMessage);
-                draft.messages.sort((a, b) => 
-                  new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
-                );
+                draft.messages.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
               }
             });
           };
@@ -129,11 +127,6 @@ export const messagesApi = createApi({
         body: { page, limit },
       }),
 
-      // ключ кэша: только страница и лимит
-      serializeQueryArgs: ({ queryArgs }) => {
-        return `dialogs-${queryArgs.page || 1}-${queryArgs.limit || 20}`;
-      },
-
       merge: (currentCache, newCache, { arg }) => {
         if (!currentCache) {
           return newCache;
@@ -142,8 +135,8 @@ export const messagesApi = createApi({
         if (arg?.page === 1) {
           currentCache.dialogs = newCache.dialogs;
         } else {
-          const existingIds = new Set(currentCache.dialogs.map(d => d.id));
-          currentCache.dialogs.push(...newCache.dialogs.filter(d => !existingIds.has(d.id)));
+          const existingIds = new Set(currentCache.dialogs.map((d) => d.id));
+          currentCache.dialogs.push(...newCache.dialogs.filter((d) => !existingIds.has(d.id)));
         }
 
         currentCache.pagination = newCache.pagination;
@@ -161,8 +154,9 @@ export const messagesApi = createApi({
           const messageHandler = (data: SocketMessage) => {
             updateCachedData((draft) => {
               const existingDialogIndex = draft.dialogs.findIndex(
-                d => (d.sender.username === data.from && d.receiver.username === data.to) ||
-                     (d.sender.username === data.to && d.receiver.username === data.from)
+                (d) =>
+                  (d.sender.username === data.from && d.receiver.username === data.to) ||
+                  (d.sender.username === data.to && d.receiver.username === data.from),
               );
 
               if (existingDialogIndex !== -1) {
@@ -171,7 +165,7 @@ export const messagesApi = createApi({
                 draft.dialogs.unshift({
                   ...existingDialog,
                   lastMessage: data.message,
-                  createdAt: data.timestamp
+                  createdAt: data.timestamp,
                 });
               } else {
                 draft.dialogs.unshift({
@@ -179,13 +173,13 @@ export const messagesApi = createApi({
                   lastMessage: data.message,
                   sender: {
                     id: 0,
-                    username: data.from
+                    username: data.from,
                   },
                   receiver: {
                     id: 0,
-                    username: data.to
+                    username: data.to,
                   },
-                  createdAt: data.timestamp
+                  createdAt: data.timestamp,
                 });
               }
             });
@@ -209,21 +203,21 @@ export const messagesApi = createApi({
         try {
           const socket = getSocket();
           socket.emit('send_message', { text, receiverId });
-          return { data: void 0 };
+          return { data: undefined };
         } catch (error) {
           console.error('Error sending message:', error);
           const customError: FetchBaseQueryError = {
             status: 500,
             data: {
-              message: error instanceof Error ? error.message : 'Failed to send message'
-            }
+              message: error instanceof Error ? error.message : 'Failed to send message',
+            },
           };
           return { error: customError };
         }
       },
       invalidatesTags: (result, error, { receiverId }) => [
         { type: 'Conversation', id: receiverId },
-        { type: 'Dialogs', id: 'LIST' }
+        { type: 'Dialogs', id: 'LIST' },
       ],
     }),
   }),

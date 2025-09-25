@@ -3,7 +3,7 @@ import { createApi } from '@reduxjs/toolkit/query/react';
 import { CheckTokenRequest, LoginRequest, LoginResponse, RefreshTokenResponse, RegisterRequest, User } from '@/types';
 
 import { axiosBaseQuery } from './axiosBaseQuery';
-import { setUser, clearUser } from './userSlice';
+import { clearUser, setUser } from './userSlice';
 
 export const authApi = createApi({
   reducerPath: 'authApi',
@@ -14,7 +14,7 @@ export const authApi = createApi({
       query: (body) => ({
         url: '/auth/register',
         method: 'POST',
-        data: body, // используем data вместо body для axios
+        data: body,
       }),
       invalidatesTags: ['Auth'],
     }),
@@ -22,18 +22,14 @@ export const authApi = createApi({
       query: (body) => ({
         url: '/auth/login',
         method: 'POST',
-        data: body, // используем data вместо body для axios
+        data: body,
       }),
       async onQueryStarted(_, { dispatch, queryFulfilled }) {
         try {
           const { data } = await queryFulfilled;
-          // После успешной авторизации получаем данные пользователя
-          const checkResponse = await dispatch(
-            authApi.endpoints.checkToken.initiate({ token: data.access_token })
-          );
-          
+          const checkResponse = await dispatch(authApi.endpoints.checkToken.initiate({ token: data.access_token }));
+
           if (checkResponse.data) {
-            // Сохраняем данные пользователя в Redux
             dispatch(setUser(checkResponse.data));
           }
         } catch (error) {
@@ -46,12 +42,11 @@ export const authApi = createApi({
       query: (body) => ({
         url: '/auth/check',
         method: 'POST',
-        data: body, // используем data вместо body для axios
+        data: body,
       }),
       async onQueryStarted(_, { dispatch, queryFulfilled }) {
         try {
           const { data } = await queryFulfilled;
-          // Сохраняем данные пользователя в Redux
           dispatch(setUser(data));
         } catch (error) {
           console.error('Token check failed:', error);
@@ -62,32 +57,23 @@ export const authApi = createApi({
       query: (body) => ({
         url: '/auth/refresh',
         method: 'POST',
-        data: body, // используем data вместо body для axios
-      }),
-    }),
-    logout: builder.mutation<void, void>({
-      query: () => ({
-        url: '/auth/logout',
-        method: 'POST',
+        data: body,
       }),
       async onQueryStarted(_, { dispatch, queryFulfilled }) {
         try {
-          await queryFulfilled;
-          // Очищаем данные пользователя в Redux
-          dispatch(clearUser());
+          const { data } = await queryFulfilled;
+          // Update tokens after successful refresh
+          if (data.access_token) {
+            // You might want to update tokens here if needed
+          }
         } catch (error) {
-          console.error('Logout failed:', error);
+          console.error('Token refresh failed:', error);
+          // Clear user data on refresh failure
+          dispatch(clearUser());
         }
       },
-      invalidatesTags: ['Auth'],
     }),
   }),
 });
 
-export const {
-  useRegisterMutation,
-  useLoginMutation,
-  useCheckTokenMutation,
-  useRefreshTokenMutation,
-  useLogoutMutation,
-} = authApi;
+export const { useRegisterMutation, useLoginMutation, useCheckTokenMutation, useRefreshTokenMutation } = authApi;
