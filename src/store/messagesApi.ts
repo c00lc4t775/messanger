@@ -13,6 +13,7 @@ type SocketChatUpdate = {
   companionId: number;
   messages: Message[];
 };
+
 import { getSocket } from '@/utils/socket';
 
 import { baseQuery } from './baseQuery';
@@ -42,7 +43,7 @@ export const messagesApi = createApi({
   baseQuery: baseQuery,
   tagTypes: ['Conversation', 'Dialogs'],
   endpoints: (build) => ({
-    // Получение сообщений чата
+    // Получение сообщений чата через REST
     getConversationRest: build.query<ConversationResponse, { userId: number; page?: number; limit?: number }>({
       query: ({ userId, page = 1, limit = 20 }) => ({
         url: '/messages/conversation',
@@ -50,20 +51,10 @@ export const messagesApi = createApi({
         body: { userId, page, limit },
       }),
 
-      // кэш на уровне userId
       serializeQueryArgs: ({ queryArgs }) => queryArgs.userId,
 
-      merge: (cache, incoming, { arg }) => {
-        const { page } = arg;
-        if (page === 1) {
-          cache.messages = incoming.messages;
-        } else {
-          const existingIds = new Set(cache.messages.map((m) => m.id));
-          const newMessages = incoming.messages.filter((m) => !existingIds.has(m.id));
-          cache.messages = [...cache.messages, ...newMessages].sort(
-            (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
-          );
-        }
+      merge: (cache, incoming) => {
+        cache.messages = [...cache.messages, ...incoming.messages];
         cache.pagination = incoming.pagination;
       },
 
@@ -78,22 +69,13 @@ export const messagesApi = createApi({
           const messageHandler = (data: SocketMessage) => {
             updateCachedData((draft) => {
               const newMessage: Message = {
-                id: 0,
+                id: Date.now(),
                 text: data.message,
-                sender: {
-                  id: userId,
-                  username: data.from,
-                },
-                receiver: {
-                  id: userId,
-                  username: '',
-                },
+                sender: { id: 0, username: data.from },
+                receiver: { id: 0, username: data.to },
                 createdAt: data.timestamp,
               };
-              if (!draft.messages.some((m) => m.text === newMessage.text && m.createdAt === newMessage.createdAt)) {
-                draft.messages.push(newMessage);
-                draft.messages.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
-              }
+              draft.messages.push(newMessage);
             });
           };
 
@@ -106,7 +88,7 @@ export const messagesApi = createApi({
           };
 
           socket.on('message', messageHandler);
-          socket.on('update_chat', updateChatHandler);
+          // socket.on('update_chat', updateChatHandler);
           socket.emit('join_chat', { companionId: userId });
 
           await cacheEntryRemoved;
@@ -127,18 +109,8 @@ export const messagesApi = createApi({
         body: { page, limit },
       }),
 
-      merge: (currentCache, newCache, { arg }) => {
-        if (!currentCache) {
-          return newCache;
-        }
-
-        if (arg?.page === 1) {
-          currentCache.dialogs = newCache.dialogs;
-        } else {
-          const existingIds = new Set(currentCache.dialogs.map((d) => d.id));
-          currentCache.dialogs.push(...newCache.dialogs.filter((d) => !existingIds.has(d.id)));
-        }
-
+      merge: (currentCache, newCache) => {
+        currentCache.dialogs = [...currentCache.dialogs, ...newCache.dialogs];
         currentCache.pagination = newCache.pagination;
       },
 
@@ -153,35 +125,13 @@ export const messagesApi = createApi({
 
           const messageHandler = (data: SocketMessage) => {
             updateCachedData((draft) => {
-              const existingDialogIndex = draft.dialogs.findIndex(
-                (d) =>
-                  (d.sender.username === data.from && d.receiver.username === data.to) ||
-                  (d.sender.username === data.to && d.receiver.username === data.from),
-              );
-
-              if (existingDialogIndex !== -1) {
-                const existingDialog = draft.dialogs[existingDialogIndex];
-                draft.dialogs.splice(existingDialogIndex, 1);
-                draft.dialogs.unshift({
-                  ...existingDialog,
-                  lastMessage: data.message,
-                  createdAt: data.timestamp,
-                });
-              } else {
-                draft.dialogs.unshift({
-                  id: Date.now(),
-                  lastMessage: data.message,
-                  sender: {
-                    id: 0,
-                    username: data.from,
-                  },
-                  receiver: {
-                    id: 0,
-                    username: data.to,
-                  },
-                  createdAt: data.timestamp,
-                });
-              }
+              draft.dialogs.unshift({
+                id: Date.now(),
+                sender: { id: 0, username: data.from },
+                receiver: { id: 0, username: data.to },
+                lastMessage: data.message,
+                createdAt: data.timestamp,
+              });
             });
           };
 
@@ -197,7 +147,6 @@ export const messagesApi = createApi({
       providesTags: () => [{ type: 'Dialogs', id: 'LIST' }],
     }),
 
-    // Отправка сообщения через сокет
     sendMessage: build.mutation<void, { text: string; receiverId: number }>({
       queryFn: async ({ text, receiverId }) => {
         try {
@@ -208,9 +157,7 @@ export const messagesApi = createApi({
           console.error('Error sending message:', error);
           const customError: FetchBaseQueryError = {
             status: 500,
-            data: {
-              message: error instanceof Error ? error.message : 'Failed to send message',
-            },
+            data: { message: error instanceof Error ? error.message : 'Failed to send message' },
           };
           return { error: customError };
         }
@@ -220,7 +167,17 @@ export const messagesApi = createApi({
         { type: 'Dialogs', id: 'LIST' },
       ],
     }),
+
+    refreshConversation: build.mutation<void, { userId: number }>({
+      queryFn: () => ({ data: undefined }),
+      invalidatesTags: (result, error, { userId }) => [{ type: 'Conversation', id: userId }],
+    }),
   }),
 });
 
-export const { useGetConversationRestQuery, useSendMessageMutation, useGetDialogsQuery } = messagesApi;
+export const {
+  useGetConversationRestQuery,
+  useSendMessageMutation,
+  useGetDialogsQuery,
+  useRefreshConversationMutation,
+} = messagesApi;
