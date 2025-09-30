@@ -43,7 +43,6 @@ export const messagesApi = createApi({
   baseQuery: baseQuery,
   tagTypes: ['Conversation', 'Dialogs'],
   endpoints: (build) => ({
-    // Получение сообщений чата через REST
     getConversationRest: build.query<ConversationResponse, { userId: number; page?: number; limit?: number }>({
       query: ({ userId, page = 1, limit = 20 }) => ({
         url: '/messages/conversation',

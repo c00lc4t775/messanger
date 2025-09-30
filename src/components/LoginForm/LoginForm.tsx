@@ -2,7 +2,7 @@ import { Button, Checkbox, Form, FormProps, Input } from 'antd';
 import { useEffect } from 'react';
 import { useCookies } from 'react-cookie';
 import { useSelector } from 'react-redux';
-import { Link, Navigate, useNavigate } from 'react-router';
+import { Link, Navigate } from 'react-router';
 
 import { useCheckTokenMutation, useLoginMutation } from '@/store/authApi';
 import { selectIsAuthenticated } from '@/store/userSlice';
@@ -16,8 +16,6 @@ export const LoginForm = () => {
   const [cookies, setCookie] = useCookies(['access_token']);
   const [checkToken] = useCheckTokenMutation();
   const isAuthenticated = useSelector(selectIsAuthenticated);
-
-  const navigate = useNavigate();
 
   useEffect(() => {
     const validateToken = async () => {
