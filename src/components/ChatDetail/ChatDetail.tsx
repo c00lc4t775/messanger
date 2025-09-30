@@ -1,20 +1,216 @@
-import ActionButton from '@assets/_Action button.svg?react';
-import { skipToken } from '@reduxjs/toolkit/query';
-import { FetchBaseQueryError } from '@reduxjs/toolkit/query/react';
-import { Avatar, Button, Divider, Input, message, Space, Spin } from 'antd';
-import Paragraph from 'antd/es/typography/Paragraph';
-import clsx from 'clsx';
-import { FC, useEffect, useRef, useState } from 'react';
+// import ActionButton from '@assets/_Action button.svg?react';
+// import { skipToken } from '@reduxjs/toolkit/query';
+// import { FetchBaseQueryError } from '@reduxjs/toolkit/query/react';
+// import { useVirtualizer } from '@tanstack/react-virtual';
+// import { Avatar, Button, Divider, Input, message, Space, Spin } from 'antd';
+// import Paragraph from 'antd/es/typography/Paragraph';
+// import clsx from 'clsx';
+// import { FC, useEffect, useRef, useState } from 'react';
+// import { useParams } from 'react-router-dom';
+
+// import { MessengerAbout } from '@/components/MessengerAbout/MessengerAbout';
+// import { useUser } from '@/hooks/useUser';
+// import { useGetConversationRestQuery, useSendMessageMutation } from '@/store/messagesApi';
+
+// import styles from './ChatDetail.module.scss';
+
+// const ChatDetail: FC = () => {
+//   const { id } = useParams<{ id: string }>();
+//   const userId = id ? Number(id) : null;
+//   const user = useUser();
+//   const currentUser = user?.username;
+
+//   const [page, setPage] = useState(1);
+//   const [inputValue, setInputValue] = useState('');
+
+//   const {
+//     data: conversationData,
+//     isLoading,
+//     isError,
+//     error,
+//   } = useGetConversationRestQuery(userId ? { userId, page } : skipToken);
+
+//   const [sendMessage] = useSendMessageMutation();
+
+//   const handleSend = async () => {
+//     if (!inputValue.trim() || !userId) return;
+
+//     try {
+//       await sendMessage({ text: inputValue, receiverId: userId }).unwrap();
+//       setInputValue('');
+//     } catch {
+//       const errorMessage = 'error';
+//       console.error('', errorMessage);
+//       message.error(`${errorMessage}`);
+//     }
+//   };
+
+//   const { status, data, error, isFetching, isFetchingNextPage, fetchNextPage, hasNextPage } = useInfiniteQuery({
+//     queryKey: ['messages'],
+//     queryFn: (ctx) => conversationData?.messages(10, ctx.pageParam),
+//     getNextPageParam: (lastGroup) => lastGroup.nextOffset,
+//     initialPageParam: 0,
+//   });
+//   const allRows = data ? data.pages.flatMap((d) => d.rows) : [];
+//   const parentRef = React.useRef<HTMLDivElement>(null);
+
+//   const rowVirtualizer = useVirtualizer({
+//     count: hasNextPage ? allRows.length + 1 : allRows.length,
+//     getScrollElement: () => parentRef.current,
+//     estimateSize: () => 100,
+//     overscan: 5,
+//   });
+//   useEffect(() => {
+//     const [lastItem] = [...rowVirtualizer.getVirtualItems()].reverse();
+
+//     if (!lastItem) {
+//       return;
+//     }
+
+//     if (lastItem.index >= allRows.length - 1 && hasNextPage && !isFetchingNextPage) {
+//       fetchNextPage();
+//     }
+//   }, [hasNextPage, fetchNextPage, allRows.length, isFetchingNextPage, rowVirtualizer.getVirtualItems()]);
+
+//   // useEffect(() => {
+//   //   if (conversationData?.messages && parentRef.current) {
+//   //     if (shouldScrollToIndex.current) {
+//   //       virtualizer.scrollToIndex(conversationData.messages.length - 1);
+//   //       shouldScrollToIndex.current = false;
+//   //     }
+//   //   }
+//   // }, [conversationData?.messages]);
+
+//   if (!id) return <MessengerAbout />;
+//   if (userId === null || isNaN(userId)) return <div>unavailable ID</div>;
+//   if (isLoading && page === 1) return <Spin size="large" />;
+//   if (isError) {
+//     const errorMessage =
+//       (error as FetchBaseQueryError)?.data &&
+//       typeof (error as FetchBaseQueryError).data === 'object' &&
+//       'message' in (error as FetchBaseQueryError).data!
+//         ? ((error as FetchBaseQueryError).data as { message: string }).message
+//         : 'error';
+//     return <div>{errorMessage}</div>;
+//   }
+//   if (!conversationData?.messages) return <div>loading </div>;
+
+//   return (
+//     <div className={styles.chatLayout}>
+//       <div className={styles.chatWrapper}>
+//         <Divider className={styles.divider} />
+
+//         <div className={styles.messagesLayout} ref={parentRef} style={{ overflowY: 'auto', height: '100%' }}>
+//           {isLoading && (
+//             <div
+//               style={{
+//                 position: 'absolute',
+//                 top: '10px',
+//                 left: '50%',
+//                 transform: 'translateX(-50%)',
+//                 zIndex: 1000,
+//                 background: 'rgba(255, 255, 255, 0.9)',
+//                 padding: '8px 16px',
+//                 borderRadius: '4px',
+//                 boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
+//               }}
+//             >
+//               <Spin size="small" />
+//               <span style={{ marginLeft: '8px' }}>Loading messages...</span>
+//             </div>
+//           )}
+
+//           <div
+//             style={{
+//               height: `${rowVirtualizer.getTotalSize()}px`,
+//               position: 'relative',
+//               width: '100%',
+//             }}
+//           >
+//             {rowVirtualizer.getVirtualItems().map((virtualRow) => {
+//               const item = reversedMessages[virtualRow.index];
+//               if (!item) return null;
+
+//               const isCurrentUser = item.sender.username === currentUser;
+
+//               return (
+//                 <div
+//                   key={item.id}
+//                   ref={rowVirtualizer.measureElement}
+//                   style={{
+//                     position: 'absolute',
+//                     top: 0,
+//                     left: 0,
+//                     width: '100%',
+//                     transform: `translateY(${virtualRow.start}px)`,
+//                   }}
+//                 >
+//                   <div
+//                     className={clsx(styles.messageRow, {
+//                       [styles.right]: isCurrentUser,
+//                       [styles.left]: !isCurrentUser,
+//                     })}
+//                   >
+//                     {!isCurrentUser && <Avatar>{item.sender.username[0]}</Avatar>}
+//                     <div
+//                       className={clsx(styles.messageBubble, {
+//                         [styles.you]: isCurrentUser,
+//                         [styles.other]: !isCurrentUser,
+//                       })}
+//                     >
+//                       {!isCurrentUser && <div className={styles.senderName}>{item.sender.username}</div>}
+//                       <Paragraph className={styles.messageText}>{item.text}</Paragraph>
+//                       <div className={styles.messageMeta}>{new Date(item.createdAt).toLocaleString()}</div>
+//                     </div>
+//                   </div>
+//                 </div>
+//               );
+//             })}
+//           </div>
+//         </div>
+//       </div>
+
+//       <Space.Compact className={styles.inputBlock}>
+//         <Input
+//           value={inputValue}
+//           onChange={(e) => setInputValue(e.target.value)}
+//           placeholder="Type here..."
+//           onPressEnter={handleSend}
+//         />
+//         <Button type="primary" onClick={handleSend} icon={<ActionButton />} />
+//       </Space.Compact>
+//     </div>
+//   );
+// };
+
+// export default ChatDetail;
+
+import { useInfiniteQuery } from '@tanstack/react-query';
+import { useVirtualizer } from '@tanstack/react-virtual';
+import React, { useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { AutoSizer, CellMeasurer, CellMeasurerCache, List as VirtualizedList, ListRowProps } from 'react-virtualized';
 
-import { MessengerAbout } from '@/components/MessengerAbout/MessengerAbout';
 import { useUser } from '@/hooks/useUser';
-import { useGetConversationRestQuery, useSendMessageMutation } from '@/store/messagesApi';
+import { useGetConversationRestQuery } from '@/store/messagesApi';
 
-import styles from './ChatDetail.module.scss';
+async function fetchServerPage(
+  limit: number,
+  offset: number = 0,
+): Promise<{ rows: Array<string>; nextOffset: number }> {
+  const rows = new Array(limit).fill(0).map((_, i) => `Async loaded row #${i + offset * limit}`);
 
-const ChatDetail: FC = () => {
+  await new Promise((r) => setTimeout(r, 500));
+
+  return { rows, nextOffset: offset + 1 };
+}
+
+export default function ChatDetail() {
+  // const { status, data, error, isFetching, isFetchingNextPage, fetchNextPage, hasNextPage } = useInfiniteQuery({
+  //   queryKey: ['projects'],
+  //   queryFn: (ctx) => fetchServerPage(10, ctx.pageParam),
+  //   getNextPageParam: (lastGroup) => lastGroup.nextOffset,
+  //   initialPageParam: 0,
+  // });
   const { id } = useParams<{ id: string }>();
   const userId = id ? Number(id) : null;
   const user = useUser();
@@ -22,20 +218,6 @@ const ChatDetail: FC = () => {
 
   const [page, setPage] = useState(1);
   const [inputValue, setInputValue] = useState('');
-  const [shouldScrollToBottom, setShouldScrollToBottom] = useState(true);
-  const [lastMessageCount, setLastMessageCount] = useState(0);
-  const [isLoadingMore, setIsLoadingMore] = useState(false);
-  const [scrollToIndex, setScrollToIndex] = useState<number | undefined>(undefined);
-
-  // CellMeasurerCache для динамического расчета высоты
-  const cache = useRef(
-    new CellMeasurerCache({
-      fixedWidth: true,
-      defaultHeight: 60,
-    }),
-  );
-
-  const listRef = useRef<VirtualizedList>(null);
 
   const {
     data: conversationData,
@@ -44,190 +226,104 @@ const ChatDetail: FC = () => {
     error,
   } = useGetConversationRestQuery(userId ? { userId, page } : skipToken);
 
-  const [sendMessage] = useSendMessageMutation();
+  const allRows = conversationData ? conversationData.messages : [];
 
-  const handleSend = async () => {
-    if (!inputValue.trim() || !userId) return;
+  const parentRef = React.useRef<HTMLDivElement>(null);
 
-    try {
-      await sendMessage({ text: inputValue, receiverId: userId }).unwrap();
-      setInputValue('');
-      setShouldScrollToBottom(true);
-    } catch {
-      const errorMessage = 'error';
-      console.error('', errorMessage);
-      message.error(`${errorMessage}`);
-    }
-  };
+  const rowVirtualizer = useVirtualizer({
+    count: page ? allRows.length + 1 : allRows.length,
+    getScrollElement: () => parentRef.current,
+    estimateSize: () => 100,
+    overscan: 5,
+  });
 
-  const handleEndReached = async () => {
-    if (!conversationData || isLoadingMore) {
+  React.useEffect(() => {
+    const [lastItem] = [...rowVirtualizer.getVirtualItems()].reverse();
+
+    if (!lastItem) {
       return;
     }
 
-    if (page < conversationData.pagination.totalPages) {
-      // Сохраняем индекс последнего видимого сообщения перед загрузкой
-      const currentLastIndex = conversationData.messages.length - 1;
-      setScrollToIndex(currentLastIndex);
-      setIsLoadingMore(true);
-      setPage((prev) => prev + 1);
+    if (lastItem.index >= allRows.length - 1 && allRows.length <= conversationData?.pagination.totalPages) {
+      setPage(page + 1);
     }
-  };
-
-  // Функция для рендера строки в react-virtualized
-  const rowRenderer = ({ index, key, parent, style }: ListRowProps) => {
-    // Разворачиваем массив сообщений для правильного порядка (старые -> новые)
-    const reversedMessages = [...(conversationData?.messages || [])].reverse();
-    const item = reversedMessages[index];
-
-    if (!item) return null;
-
-    const isCurrentUser = item.sender.username === currentUser;
-
-    return (
-      <CellMeasurer key={key} cache={cache.current} parent={parent} columnIndex={0} rowIndex={index}>
-        <div style={style}>
-          <div
-            className={clsx(styles.messageRow, {
-              [styles.right]: isCurrentUser,
-              [styles.left]: !isCurrentUser,
-            })}
-          >
-            {!isCurrentUser && <Avatar>{item.sender.username[0]}</Avatar>}
-            <div
-              className={clsx(styles.messageBubble, {
-                [styles.you]: isCurrentUser,
-                [styles.other]: !isCurrentUser,
-              })}
-            >
-              {!isCurrentUser && <div className={styles.senderName}>{item.sender.username}</div>}
-              <Paragraph className={styles.messageText}>{item.text}</Paragraph>
-              <div className={styles.messageMeta}>{new Date(item.createdAt).toLocaleString()}</div>
-            </div>
-          </div>
-        </div>
-      </CellMeasurer>
-    );
-  };
-
-  // Обработчик скролла для подгрузки новых сообщений
-  const onScroll = ({
-    scrollTop,
-    scrollHeight,
-    clientHeight,
-  }: {
-    scrollTop: number;
-    scrollHeight: number;
-    clientHeight: number;
-  }) => {
-    // Проверяем, находится ли пользователь в нижней части чата
-    const isNearBottom = scrollTop + clientHeight >= scrollHeight - 100;
-    setShouldScrollToBottom(isNearBottom);
-
-    // Если скроллим к началу списка (вверх), подгружаем новые страницы
-    if (scrollTop <= 50 && !isLoadingMore) {
-      handleEndReached();
-    }
-  };
-
-  // Эффект для автоскролла к концу при загрузке и новых сообщениях
-  useEffect(() => {
-    if (conversationData?.messages && listRef.current) {
-      const currentMessageCount = conversationData.messages.length;
-
-      // Если загружали дополнительные страницы - сохраняем позицию
-      if (isLoadingMore && page > 1 && scrollToIndex !== undefined) {
-        setIsLoadingMore(false);
-        // Восстанавливаем позицию на соответствующий индекс + оффсет новых сообщений
-        setTimeout(() => {
-          const newMessagesCount = currentMessageCount - lastMessageCount;
-          const targetIndex = scrollToIndex + newMessagesCount;
-          listRef.current?.scrollToRow(targetIndex);
-          setScrollToIndex(undefined);
-        }, 100);
-      }
-      // Автоскролл при первой загрузке или если пользователь находится внизу
-      else if (page === 1 || (shouldScrollToBottom && currentMessageCount > lastMessageCount)) {
-        setTimeout(() => {
-          const lastIndex = conversationData.messages.length - 1;
-          listRef.current?.scrollToRow(lastIndex);
-        }, 100);
-      }
-
-      setLastMessageCount(currentMessageCount);
-    }
-  }, [conversationData?.messages, page, shouldScrollToBottom, lastMessageCount, isLoadingMore, scrollToIndex]);
-
-  if (!id) return <MessengerAbout />;
-  if (userId === null || isNaN(userId)) return <div>unavailable ID</div>;
-  if (isLoading && page === 1) return <Spin size="large" />;
-  if (isError) {
-    const errorMessage =
-      (error as FetchBaseQueryError)?.data &&
-      typeof (error as FetchBaseQueryError).data === 'object' &&
-      'message' in (error as FetchBaseQueryError).data!
-        ? ((error as FetchBaseQueryError).data as { message: string }).message
-        : 'error';
-    return <div>{errorMessage}</div>;
-  }
-  if (!conversationData?.messages) return <div>loading </div>;
-
-  console.log({ conversationData });
+  }, [setPage, allRows.length, conversationData, rowVirtualizer.getVirtualItems()]);
 
   return (
-    <div className={styles.chatLayout}>
-      <div className={styles.chatWrapper}>
-        <Divider className={styles.divider} />
+    <div>
+      {isLoading && <p>Loading...</p>}
+      {isError && <span>Error: {isError}</span>}
 
-        <div className={styles.messagesLayout}>
-          {isLoadingMore && (
-            <div
-              style={{
-                position: 'absolute',
-                top: '10px',
-                left: '50%',
-                transform: 'translateX(-50%)',
-                zIndex: 1000,
-                background: 'rgba(255, 255, 255, 0.9)',
-                padding: '8px 16px',
-                borderRadius: '4px',
-                boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
-              }}
-            >
-              <Spin size="small" />
-              <span style={{ marginLeft: '8px' }}>Loading messages...</span>
-            </div>
-          )}
-          <AutoSizer>
-            {({ height, width }) => (
-              <VirtualizedList
-                ref={listRef}
-                height={height}
-                width={width}
-                rowCount={conversationData.messages.length}
-                rowHeight={cache.current.rowHeight}
-                rowRenderer={rowRenderer}
-                deferredMeasurementCache={cache.current}
-                onScroll={onScroll}
-                scrollToAlignment="end"
-                overscanRowCount={5}
-              />
-            )}
-          </AutoSizer>
+      {conversationData && (
+        <div
+          ref={parentRef}
+          className="List"
+          style={{
+            height: `500px`,
+            width: `100%`,
+            overflow: 'auto',
+          }}
+        >
+          <div
+            style={{
+              height: `${rowVirtualizer.getTotalSize()}px`,
+              width: '100%',
+              position: 'relative',
+            }}
+          >
+            {rowVirtualizer.getVirtualItems().map((virtualRow) => {
+              const isLoaderRow = virtualRow.index > allRows.length - 1;
+              const message = allRows[virtualRow.index];
+              return (
+                <div
+                  key={virtualRow.index}
+                  className={virtualRow.index % 2 ? 'ListItemOdd' : 'ListItemEven'}
+                  style={{
+                    position: 'absolute',
+                    top: 0,
+                    left: 0,
+                    width: '100%',
+                    height: `${virtualRow.size}px`,
+                    transform: `translateY(${virtualRow.start}px)`,
+                  }}
+                >
+                  {isLoaderRow ? (
+                    page ? (
+                      'Loading more...'
+                    ) : (
+                      'Nothing more to load'
+                    )
+                  ) : (
+                    // Render individual message content
+                    <div>
+                      {message && (
+                        <>
+                          <div>
+                            <strong>{message.sender.username}</strong>
+                          </div>
+                          <div>{message.text}</div>
+                          <div>
+                            <small>{message.createdAt}</small>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
         </div>
-      </div>
-
-      <Space.Compact className={styles.inputBlock}>
-        <Input
-          value={inputValue}
-          onChange={(e) => setInputValue(e.target.value)}
-          placeholder="Type here..."
-          onPressEnter={handleSend}
-        />
-        <Button type="primary" onClick={handleSend} icon={<ActionButton />} />
-      </Space.Compact>
+      )}
+      <div>{isLoading && 'Background Updating...'}</div>
+      <br />
+      <br />
+      {process.env.NODE_ENV === 'development' ? (
+        <p>
+          <strong>Notice:</strong> You are currently running React in development mode. Rendering performance will be
+          slightly degraded until this application is built for production.
+        </p>
+      ) : null}
     </div>
   );
-};
-
-export default ChatDetail;
+}

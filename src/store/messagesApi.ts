@@ -53,13 +53,13 @@ export const messagesApi = createApi({
       serializeQueryArgs: ({ queryArgs }) => queryArgs.userId,
 
       merge: (cache, incoming) => {
-        cache.messages = [...cache.messages, ...incoming.messages];
+        cache.messages = [...incoming.messages, ...cache.messages];
         cache.pagination = incoming.pagination;
+        console.log('cache', cache.messages);
       },
 
       forceRefetch: ({ currentArg, previousArg }) =>
         currentArg?.userId !== previousArg?.userId || currentArg?.page !== previousArg?.page,
-
       async onCacheEntryAdded({ userId }, { updateCachedData, cacheDataLoaded, cacheEntryRemoved }) {
         try {
           await cacheDataLoaded;
@@ -81,13 +81,18 @@ export const messagesApi = createApi({
           const updateChatHandler = (data: SocketChatUpdate) => {
             if (data.companionId === userId) {
               updateCachedData((draft) => {
-                draft.messages = data.messages;
+                // Только добавляем новые сообщения, не перезаписываем весь массив
+                data.messages.forEach((newMsg) => {
+                  if (!draft.messages.some((existingMsg) => existingMsg.id === newMsg.id)) {
+                    draft.messages.unshift(newMsg); // Добавляем в начало
+                  }
+                });
               });
             }
           };
 
           socket.on('message', messageHandler);
-          // socket.on('update_chat', updateChatHandler);
+          //  socket.on('update_chat', updateChatHandler);
           socket.emit('join_chat', { companionId: userId });
 
           await cacheEntryRemoved;

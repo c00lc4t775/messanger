@@ -4,4 +4,5 @@ export enum AppRoutes {
   LOGIN = '/login',
   REGISTER = '/register',
   ERROR = '*',
+  CONNECTION_ERROR = '/connection-error',
 }

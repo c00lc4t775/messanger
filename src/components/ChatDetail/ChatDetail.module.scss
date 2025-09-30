@@ -59,7 +59,8 @@
   flex: 1;
   // padding: 16px 24px;
   background-color: var(--shape);
-  overflow-y: auto;
+  overflow-y: hidden;
+  overflow-x: hidden;
   // transform: rotate(180deg);
 
   @include mobile {
