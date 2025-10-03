@@ -31,7 +31,7 @@ const Chats: FC = () => {
   if (isLoading) return <div>Loading...</div>;
   if (isError) return <div>Error loading dialogs</div>;
   if (!data) return <div>No dialogs found</div>;
-  console.log(data);
+  // console.log(data);
 
   const dialogsArray = data ?? [];
 

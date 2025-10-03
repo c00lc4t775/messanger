@@ -59,16 +59,27 @@
   flex: 1;
   // padding: 16px 24px;
   background-color: var(--shape);
+  overflow-y: auto;
+  // transform: rotate(180deg);
 
   @include mobile {
     padding: 8px 12px;
   }
 }
 
+.aboba {
+  padding: 30px 0;
+}
+
 .messageRow {
   display: flex;
   align-items: flex-end;
   margin-bottom: 12px;
+  // transform: scaleY(-1);
+
+  // transform: scaleY(1)
+
+  // transform: rotate(180deg);
   gap: 8px;
 
   &.right {

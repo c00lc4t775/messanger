@@ -1,23 +1,31 @@
-import { createApi, FetchBaseQueryError } from '@reduxjs/toolkit/query/react';
+import {
+  createApi,
+  FetchBaseQueryError,
+  MutationDefinition,
+  QueryDefinition,
+  TagDescription,
+} from '@reduxjs/toolkit/query/react';
 
 import type { Dialog, Message } from '@/types/messages';
-
-type SocketMessage = {
-  from: string;
-  to: string;
-  message: string;
-  timestamp: string;
-};
-
-type SocketChatUpdate = {
-  companionId: number;
-  messages: Message[];
-};
 import { getSocket } from '@/utils/socket';
 
 import { baseQuery } from './baseQuery';
 
-type ConversationResponse = {
+// Типы для сокетных сообщений
+interface SocketMessage {
+  from: string;
+  to: string;
+  message: string;
+  timestamp: string;
+}
+
+interface SocketChatUpdate {
+  companionId: number;
+  messages: Message[];
+}
+
+// Типы API ответов
+interface ConversationResponse {
   messages: Message[];
   pagination: {
     total: number;
@@ -25,9 +33,9 @@ type ConversationResponse = {
     limit: number;
     totalPages: number;
   };
-};
+}
 
-type DialogsResponse = {
+interface DialogsResponse {
   dialogs: Dialog[];
   pagination: {
     total: number;
@@ -35,170 +43,218 @@ type DialogsResponse = {
     limit: number;
     totalPages: number;
   };
+}
+
+// Типы для мутаций и запросов
+type GetConversationArgs = {
+  userId: number;
+  page?: number;
+  limit?: number;
 };
+
+type GetDialogsArgs = {
+  page?: number;
+  limit?: number;
+};
+
+type SendMessageArgs = {
+  text: string;
+  receiverId: number;
+};
+
+type RefreshConversationArgs = {
+  userId: number;
+};
+
+// Константы для тегов
+const TAG_TYPES = {
+  CONVERSATION: 'Conversation',
+  DIALOGS: 'Dialogs',
+} as const;
+
+// Вспомогательные функции
+const normalizePage = (page?: number): number => page ?? 1;
+const normalizeLimit = (limit?: number): number => limit ?? 20;
+
+// Функция для создания нового сообщения из сокета
+const createMessageFromSocket = (data: SocketMessage): Message => ({
+  id: Date.now().toString(),
+  text: data.message,
+  sender: { id: 0, username: data.from },
+  receiver: { id: 0, username: data.to },
+  createdAt: data.timestamp,
+});
+
+// Функция для создания нового диалога из сокета
+const createDialogFromSocket = (data: SocketMessage): Dialog => ({
+  id: Date.now().toString(),
+  sender: { id: 0, username: data.from },
+  receiver: { id: 0, username: data.to },
+  lastMessage: data.message,
+  createdAt: data.timestamp,
+});
 
 export const messagesApi = createApi({
   reducerPath: 'messagesApi',
-  baseQuery: baseQuery,
-  tagTypes: ['Conversation', 'Dialogs'],
+  baseQuery,
+  tagTypes: Object.values(TAG_TYPES),
   endpoints: (build) => ({
-    // Получение сообщений чата
-    getConversationRest: build.query<ConversationResponse, { userId: number; page?: number; limit?: number }>({
+    // Запрос для получения переписки с пользователем
+    getConversation: build.query<ConversationResponse, GetConversationArgs>({
       query: ({ userId, page = 1, limit = 20 }) => ({
         url: '/messages/conversation',
         method: 'POST',
-        body: { userId, page, limit },
+        body: {
+          userId,
+          page: normalizePage(page),
+          limit: normalizeLimit(limit),
+        },
       }),
 
-      // кэш на уровне userId
-      serializeQueryArgs: ({ queryArgs }) => queryArgs.userId,
+      // Используем только userId для кэширования
+      serializeQueryArgs: ({ queryArgs }) => queryArgs.userId.toString(),
 
-      merge: (cache, incoming, { arg }) => {
-        const { page } = arg;
-        if (page === 1) {
-          cache.messages = incoming.messages;
+      // Логика объединения данных для пагинации
+      merge: (currentCache, incomingData, { arg }) => {
+        const normalizedPage = normalizePage(arg.page);
+
+        if (normalizedPage > 1) {
+          // Добавляем новые сообщения к существующим
+          currentCache.messages = [...currentCache.messages, ...incomingData.messages];
         } else {
-          const existingIds = new Set(cache.messages.map((m) => m.id));
-          const newMessages = incoming.messages.filter((m) => !existingIds.has(m.id));
-          cache.messages = [...cache.messages, ...newMessages].sort(
-            (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
-          );
+          // Заменяем все сообщения для первой страницы
+          currentCache.messages = [...incomingData.messages];
         }
-        cache.pagination = incoming.pagination;
+
+        // Обновляем пагинацию
+        currentCache.pagination = { ...incomingData.pagination };
       },
 
-      forceRefetch: ({ currentArg, previousArg }) =>
-        currentArg?.userId !== previousArg?.userId || currentArg?.page !== previousArg?.page,
+      // Принудительная перезагрузка при изменении userId или страницы
+      forceRefetch: ({ currentArg, previousArg }) => {
+        if (!currentArg || !previousArg) return true;
+        return currentArg.userId !== previousArg.userId || currentArg.page !== previousArg.page;
+      },
 
-      async onCacheEntryAdded({ userId }, { updateCachedData, cacheDataLoaded, cacheEntryRemoved }) {
+      // Подписка на сокетные события
+      async onCacheEntryAdded(arg, { updateCachedData, cacheDataLoaded, cacheEntryRemoved, dispatch }) {
+        let messageHandler: (data: SocketMessage) => void;
+        let updateChatHandler: (data: SocketChatUpdate) => void;
+
         try {
           await cacheDataLoaded;
           const socket = getSocket();
 
-          const messageHandler = (data: SocketMessage) => {
+          // Обработчик новых сообщений
+          messageHandler = (data: SocketMessage) => {
             updateCachedData((draft) => {
-              const newMessage: Message = {
-                id: 0,
-                text: data.message,
-                sender: {
-                  id: userId,
-                  username: data.from,
-                },
-                receiver: {
-                  id: userId,
-                  username: '',
-                },
-                createdAt: data.timestamp,
-              };
-              if (!draft.messages.some((m) => m.text === newMessage.text && m.createdAt === newMessage.createdAt)) {
-                draft.messages.push(newMessage);
-                draft.messages.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
-              }
+              const newMessage = createMessageFromSocket(data);
+              draft.messages.push(newMessage);
             });
           };
 
-          const updateChatHandler = (data: SocketChatUpdate) => {
-            if (data.companionId === userId) {
+          // Обработчик обновления чата
+          updateChatHandler = (data: SocketChatUpdate) => {
+            if (data.companionId === arg.userId) {
               updateCachedData((draft) => {
-                draft.messages = data.messages;
+                draft.messages = [...data.messages];
               });
             }
           };
 
+          // Подписка на события
           socket.on('message', messageHandler);
-          socket.on('update_chat', updateChatHandler);
-          socket.emit('join_chat', { companionId: userId });
+          // socket.on('update_chat', updateChatHandler);
+          socket.emit('join_chat', { companionId: arg.userId });
 
+          // Ожидание удаления кэша для очистки подписок
           await cacheEntryRemoved;
-          socket.off('message', messageHandler);
-          socket.off('update_chat', updateChatHandler);
         } catch (error) {
           console.error('Error in conversation socket handler:', error);
+        } finally {
+          // Очистка подписок
+          const socket = getSocket();
+          if (messageHandler) socket.off('message', messageHandler);
+          if (updateChatHandler) socket.off('update_chat', updateChatHandler);
         }
       },
 
-      providesTags: (_, __, { userId }) => [{ type: 'Conversation', id: userId }],
+      providesTags: (_result, _error, arg) => [{ type: TAG_TYPES.CONVERSATION, id: arg.userId }],
     }),
 
-    getDialogs: build.query<DialogsResponse, { page?: number; limit?: number }>({
+    // Запрос для получения списка диалогов
+    getDialogs: build.query<DialogsResponse, GetDialogsArgs>({
       query: ({ page = 1, limit = 20 }) => ({
         url: '/messages/dialogs',
         method: 'POST',
-        body: { page, limit },
+        body: {
+          page: normalizePage(page),
+          limit: normalizeLimit(limit),
+        },
       }),
 
-      merge: (currentCache, newCache, { arg }) => {
-        if (!currentCache) {
-          return newCache;
-        }
-
-        if (arg?.page === 1) {
-          currentCache.dialogs = newCache.dialogs;
-        } else {
-          const existingIds = new Set(currentCache.dialogs.map((d) => d.id));
-          currentCache.dialogs.push(...newCache.dialogs.filter((d) => !existingIds.has(d.id)));
-        }
-
-        currentCache.pagination = newCache.pagination;
+      // Объединение данных для пагинации
+      merge: (currentCache, newCache) => {
+        currentCache.dialogs = [...currentCache.dialogs, ...newCache.dialogs];
+        currentCache.pagination = { ...newCache.pagination };
       },
 
+      // Принудительная перезагрузка при изменении параметров
       forceRefetch({ currentArg, previousArg }) {
         return currentArg?.page !== previousArg?.page || currentArg?.limit !== previousArg?.limit;
       },
 
+      // Подписка на сокетные события для диалогов
       async onCacheEntryAdded(_arg, { updateCachedData, cacheDataLoaded, cacheEntryRemoved }) {
+        let messageHandler: (data: SocketMessage) => void;
+
         try {
           await cacheDataLoaded;
           const socket = getSocket();
 
-          const messageHandler = (data: SocketMessage) => {
+          // Обработчик новых сообщений в диалогах
+          messageHandler = (data: SocketMessage) => {
             updateCachedData((draft) => {
-              const existingDialogIndex = draft.dialogs.findIndex(
-                (d) =>
-                  (d.sender.username === data.from && d.receiver.username === data.to) ||
-                  (d.sender.username === data.to && d.receiver.username === data.from),
+              const newDialog = createDialogFromSocket(data);
+
+              // Проверяем, есть ли уже диалог с этим пользователем
+              const existingIndex = draft.dialogs.findIndex(
+                (dialog) => dialog.sender.username === data.from || dialog.receiver.username === data.from,
               );
 
-              if (existingDialogIndex !== -1) {
-                const existingDialog = draft.dialogs[existingDialogIndex];
-                draft.dialogs.splice(existingDialogIndex, 1);
-                draft.dialogs.unshift({
-                  ...existingDialog,
+              if (existingIndex !== -1) {
+                // Обновляем существующий диалог
+                draft.dialogs[existingIndex] = {
+                  ...draft.dialogs[existingIndex],
                   lastMessage: data.message,
                   createdAt: data.timestamp,
-                });
+                };
               } else {
-                draft.dialogs.unshift({
-                  id: Date.now(),
-                  lastMessage: data.message,
-                  sender: {
-                    id: 0,
-                    username: data.from,
-                  },
-                  receiver: {
-                    id: 0,
-                    username: data.to,
-                  },
-                  createdAt: data.timestamp,
-                });
+                // Добавляем новый диалог в начало
+                draft.dialogs.unshift(newDialog);
               }
             });
           };
 
+          // Подписка на событие
           socket.on('message', messageHandler);
 
+          // Ожидание удаления кэша
           await cacheEntryRemoved;
-          socket.off('message', messageHandler);
         } catch (error) {
           console.error('Error in dialogs socket handler:', error);
+        } finally {
+          // Очистка подписки
+          const socket = getSocket();
+          if (messageHandler) socket.off('message', messageHandler);
         }
       },
 
-      providesTags: () => [{ type: 'Dialogs', id: 'LIST' }],
+      providesTags: () => [{ type: TAG_TYPES.DIALOGS, id: 'LIST' }],
     }),
 
-    // Отправка сообщения через сокет
-    sendMessage: build.mutation<void, { text: string; receiverId: number }>({
+    // Мутация для отправки сообщения
+    sendMessage: build.mutation<void, SendMessageArgs>({
       queryFn: async ({ text, receiverId }) => {
         try {
           const socket = getSocket();
@@ -206,21 +262,45 @@ export const messagesApi = createApi({
           return { data: undefined };
         } catch (error) {
           console.error('Error sending message:', error);
+
           const customError: FetchBaseQueryError = {
             status: 500,
             data: {
               message: error instanceof Error ? error.message : 'Failed to send message',
             },
           };
+
           return { error: customError };
         }
       },
-      invalidatesTags: (result, error, { receiverId }) => [
-        { type: 'Conversation', id: receiverId },
-        { type: 'Dialogs', id: 'LIST' },
+
+      // Инвалидация тегов для обновления данных
+      invalidatesTags: (_result, _error, arg) => [
+        { type: TAG_TYPES.CONVERSATION, id: arg.receiverId },
+        { type: TAG_TYPES.DIALOGS, id: 'LIST' },
       ],
+    }),
+
+    // Мутация для принудительного обновления переписки
+    refreshConversation: build.mutation<void, RefreshConversationArgs>({
+      queryFn: () => ({ data: undefined }),
+      invalidatesTags: (_result, _error, arg) => [{ type: TAG_TYPES.CONVERSATION, id: arg.userId }],
     }),
   }),
 });
 
-export const { useGetConversationRestQuery, useSendMessageMutation, useGetDialogsQuery } = messagesApi;
+// Генерация хуков
+export const { useGetConversationQuery, useSendMessageMutation, useGetDialogsQuery, useRefreshConversationMutation } =
+  messagesApi;
+
+// Экспорт типов для использования в других частях приложения
+export type {
+  ConversationResponse,
+  DialogsResponse,
+  GetConversationArgs,
+  GetDialogsArgs,
+  RefreshConversationArgs,
+  SendMessageArgs,
+  SocketChatUpdate,
+  SocketMessage,
+};

@@ -1,6 +1,7 @@
 import { ReactNode } from 'react';
-import { Navigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
+import { Navigate } from 'react-router-dom';
+
 import { selectIsAuthenticated } from '@/store/userSlice';
 
 interface ProtectedRouteProps {

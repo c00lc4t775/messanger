@@ -1,19 +1,14 @@
-import ActionButton from '@assets/_Action button.svg?react';
 import { skipToken } from '@reduxjs/toolkit/query';
-import { Avatar, Button, Divider, Input, message, Space, Spin } from 'antd';
-import Paragraph from 'antd/es/typography/Paragraph';
-import clsx from 'clsx';
-import { FC, useState } from 'react';
-import { useMediaQuery } from 'react-responsive';
-import { data, useParams } from 'react-router-dom';
-import { Virtuoso } from 'react-virtuoso';
+import { FetchBaseQueryError } from '@reduxjs/toolkit/query/react';
+import { Button, Divider, Input, message as antdMessage, Space, Spin } from 'antd';
+import { FC, useRef, useState } from 'react';
+import { useParams } from 'react-router-dom';
 
+import { MessagesList } from '@/components/MessagesItem';
 import { MessengerAbout } from '@/components/MessengerAbout/MessengerAbout';
 import { useUser } from '@/hooks/useUser';
-import { useGetConversationRestQuery, useSendMessageMutation } from '@/store/messagesApi';
-import { Message } from '@/types/messages';
+import { useGetConversationQuery, useSendMessageMutation } from '@/store/messagesApi';
 
-import { ChatHeader } from '../ChatHeader';
 import styles from './ChatDetail.module.scss';
 
 const ChatDetail: FC = () => {
@@ -23,94 +18,92 @@ const ChatDetail: FC = () => {
   const currentUser = user?.username;
 
   const [page, setPage] = useState(1);
-  const [newMessage, setNewMessage] = useState('');
-  const limit = 20;
-  const isMobile = useMediaQuery({ maxWidth: 600 });
+  const [inputValue, setInputValue] = useState('');
+  const [isFetchingMore, setIsFetchingMore] = useState(false);
 
   const {
     data: conversationData,
     isLoading,
     isError,
     error,
-  } = useGetConversationRestQuery(userId ? { userId, limit, page } : skipToken);
+    isFetching,
+  } = useGetConversationQuery(userId ? { userId, page } : skipToken, {
+    refetchOnFocus: false,
+    refetchOnReconnect: false,
+    refetchOnMountOrArgChange: false,
+  });
 
   const [sendMessage] = useSendMessageMutation();
-  const handleStartReached = () => {
-    if (!conversationData) return;
-    if (page > 1) {
-      setPage((prev) => prev - 1);
+
+  const messages = conversationData?.messages ? [...conversationData.messages].reverse() : [];
+
+  const hasNextPage = conversationData ? page < conversationData.pagination.totalPages : false;
+
+  const handleLoadMore = () => {
+    if (!isFetchingMore && hasNextPage) {
+      setPage((prev) => prev + 1);
+      setIsFetchingMore(true);
     }
   };
 
   const handleSend = async () => {
-    if (!newMessage.trim() || !userId) return;
-
+    if (!inputValue.trim() || !userId) return;
     try {
-      const result = await sendMessage({ text: newMessage, receiverId: userId }).unwrap();
-      setNewMessage('');
-    } catch (error: any) {
-      const errorMessage = error?.data?.message || 'error';
-      console.error('', errorMessage);
-      message.error(`${errorMessage}`);
+      await sendMessage({ text: inputValue, receiverId: userId }).unwrap();
+      setInputValue('');
+
+      setTimeout(() => {
+        if (parentRef.current) {
+          parentRef.current.scrollTop = parentRef.current.scrollHeight;
+        }
+      }, 50);
+    } catch {
+      antdMessage.error('Failed to send message');
     }
   };
 
+  const parentRef = useRef<HTMLDivElement>(null);
+
   if (!id) return <MessengerAbout />;
-  if (userId === null || isNaN(userId)) return <div>unavalible ID </div>;
+  if (userId === null || isNaN(userId)) return <div>Unavailable ID</div>;
   if (isLoading && page === 1) return <Spin size="large" />;
-  if (isError) return <div>{error?.data?.message || 'error'}</div>;
+  if (isError) {
+    const errorData = (error as FetchBaseQueryError)?.data;
+    const errorMessage =
+      errorData && typeof errorData === 'object' && errorData !== null && 'message' in errorData
+        ? (errorData as { message: string }).message
+        : 'error';
+    return <div>{errorMessage}</div>;
+  }
+  if (!conversationData?.messages) return <div>No messages</div>;
 
   return (
     <div className={styles.chatLayout}>
-      <ChatHeader userName={conversationData?.messages || []} />
       <div className={styles.chatWrapper}>
         <Divider className={styles.divider} />
 
         <div className={styles.messagesLayout}>
-          <Virtuoso
-            data={conversationData?.messages ?? []}
-            startReached={() => {
-              handleStartReached();
-            }}
-            overscan={200}
-            followOutput="auto"
-            initialTopMostItemIndex={(conversationData?.messages?.length ?? 1) - 1}
-            itemContent={(index, item: Message) => {
-              const isCurrentUser = item.sender.username === currentUser;
-              return (
-                <div
-                  key={index}
-                  className={clsx(styles.messageRow, {
-                    [styles.right]: isCurrentUser,
-                    [styles.left]: !isCurrentUser,
-                  })}
-                >
-                  {!isCurrentUser && <Avatar>{item.sender.username[0]}</Avatar>}
-                  <div
-                    className={clsx(styles.messageBubble, {
-                      [styles.you]: isCurrentUser,
-                      [styles.other]: !isCurrentUser,
-                    })}
-                  >
-                    {!isCurrentUser && <div className={styles.senderName}>{item.sender.username}</div>}
-                    <Paragraph className={styles.messageText}>{item.text}</Paragraph>
-                    <div className={styles.messageMeta}>{new Date(item.createdAt).toLocaleString()}</div>
-                  </div>
-                </div>
-              );
-            }}
+          <MessagesList
+            messages={messages}
+            onLoadMore={handleLoadMore}
+            isLoading={isFetching}
+            hasNextPage={hasNextPage}
+            currentUser={currentUser}
+            page={page}
           />
         </div>
       </div>
 
       <Space.Compact className={styles.inputBlock}>
         <Input
-          value={newMessage}
-          onChange={(e) => setNewMessage(e.target.value)}
+          value={inputValue}
+          onChange={(e) => setInputValue(e.target.value)}
           placeholder="Type here..."
           onPressEnter={handleSend}
         />
-        <Button type="primary" onClick={handleSend} icon={<ActionButton />} />
+        <Button type="primary" onClick={handleSend}>
+          Send
+        </Button>
       </Space.Compact>
     </div>
   );
