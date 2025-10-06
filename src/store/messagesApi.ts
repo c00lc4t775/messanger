@@ -130,17 +130,15 @@ export const messagesApi = createApi({
         currentCache.pagination = { ...incomingData.pagination };
       },
 
-      // Принудительная перезагрузка при изменении userId или страницы
-      forceRefetch: ({ currentArg, previousArg }) => {
-        if (!currentArg || !previousArg) return true;
-        return currentArg.userId !== previousArg.userId || currentArg.page !== previousArg.page;
+      merge: (cache, incoming) => {
+        cache.messages = [...incoming.messages, ...cache.messages];
+        cache.pagination = incoming.pagination;
+        console.log('cache', cache.messages);
       },
 
-      // Подписка на сокетные события
-      async onCacheEntryAdded(arg, { updateCachedData, cacheDataLoaded, cacheEntryRemoved, dispatch }) {
-        let messageHandler: (data: SocketMessage) => void;
-        let updateChatHandler: (data: SocketChatUpdate) => void;
-
+      forceRefetch: ({ currentArg, previousArg }) =>
+        currentArg?.userId !== previousArg?.userId || currentArg?.page !== previousArg?.page,
+      async onCacheEntryAdded({ userId }, { updateCachedData, cacheDataLoaded, cacheEntryRemoved }) {
         try {
           await cacheDataLoaded;
           const socket = getSocket();
@@ -157,15 +155,20 @@ export const messagesApi = createApi({
           updateChatHandler = (data: SocketChatUpdate) => {
             if (data.companionId === arg.userId) {
               updateCachedData((draft) => {
-                draft.messages = [...data.messages];
+                // Только добавляем новые сообщения, не перезаписываем весь массив
+                data.messages.forEach((newMsg) => {
+                  if (!draft.messages.some((existingMsg) => existingMsg.id === newMsg.id)) {
+                    draft.messages.unshift(newMsg); // Добавляем в начало
+                  }
+                });
               });
             }
           };
 
           // Подписка на события
           socket.on('message', messageHandler);
-          // socket.on('update_chat', updateChatHandler);
-          socket.emit('join_chat', { companionId: arg.userId });
+          //  socket.on('update_chat', updateChatHandler);
+          socket.emit('join_chat', { companionId: userId });
 
           // Ожидание удаления кэша для очистки подписок
           await cacheEntryRemoved;

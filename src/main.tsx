@@ -1,5 +1,6 @@
 import './styles/index.scss';
 
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ConfigProvider } from 'antd';
 import { lazy, StrictMode } from 'react';
 import { CookiesProvider } from 'react-cookie';
@@ -19,6 +20,7 @@ import { themeCust } from './utils/theme';
 
 const Messages = lazy(() => import('@/pages/messages/Messages'));
 const Login = lazy(() => import('@/pages/login/Login'));
+const queryClient = new QueryClient();
 
 const router = createBrowserRouter([
   {
@@ -33,6 +35,7 @@ const router = createBrowserRouter([
   { path: AppRoutes.LOGIN, element: <Login /> },
   { path: AppRoutes.REGISTER, element: <Register /> },
   { path: AppRoutes.ERROR, element: <Error /> },
+  { path: AppRoutes.CONNECTION_ERROR, element: <Error /> },
 ]);
 
 createRoot(document.getElementById('root')!).render(
@@ -41,7 +44,9 @@ createRoot(document.getElementById('root')!).render(
       <ConfigProvider theme={themeCust}>
         <Provider store={store}>
           <AuthWrapper>
-            <RouterProvider router={router} />
+            <QueryClientProvider client={queryClient}>
+              <RouterProvider router={router} />
+            </QueryClientProvider>
           </AuthWrapper>
         </Provider>
       </ConfigProvider>

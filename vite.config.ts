@@ -2,6 +2,7 @@ import react from '@vitejs/plugin-react';
 import { resolve } from 'path';
 import { defineConfig } from 'vite';
 import svgr from 'vite-plugin-svgr';
+import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
   css: {
@@ -11,7 +12,31 @@ export default defineConfig({
       },
     },
   },
-  plugins: [react(), svgr()],
+  plugins: [
+    react(),
+    svgr(),
+    VitePWA({
+      registerType: 'autoUpdate',
+
+      devOptions: {
+        enabled: true,
+      },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,ico,png,svg}'],
+      },
+      includeAssets: ['**/*'],
+
+      manifest: {
+        name: 'Messenger',
+        short_name: 'Messenger',
+        description: 'Messenger',
+        theme_color: '#ffffff',
+        display_override: ['fullscreen', 'minimal-ui'],
+        display: 'standalone',
+        start_url: '/',
+      },
+    }),
+  ],
   resolve: {
     alias: {
       '@': resolve(__dirname, 'src'),
