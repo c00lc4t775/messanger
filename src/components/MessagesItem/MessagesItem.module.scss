@@ -5,6 +5,43 @@
   }
 }
 
+.messagesContainer {
+  overflow-anchor: none; // предотвращает сдвиг при подгрузке
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  overflow-y: auto;
+  padding: 0;
+}
+.loadTrigger {
+  height: 40px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-shrink: 0;
+}
+.messagesList {
+  flex: 1;
+  min-height: 0;
+}
+.messagesContainer::-webkit-scrollbar {
+  width: 6px;
+}
+
+.messagesContainer::-webkit-scrollbar-track {
+  background: var(--shape);
+}
+
+.messagesContainer::-webkit-scrollbar-thumb {
+  background: var(--text-body);
+  border-radius: 3px;
+}
+
+.messagesContainer::-webkit-scrollbar-thumb:hover {
+  background: var(--blue-light);
+}
+
 .chatLayout {
   display: flex;
   flex-direction: column;

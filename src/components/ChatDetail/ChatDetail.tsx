@@ -1,7 +1,7 @@
 import { skipToken } from '@reduxjs/toolkit/query';
 import { FetchBaseQueryError } from '@reduxjs/toolkit/query/react';
-import { Button, Divider, Input, message as antdMessage, Space, Spin } from 'antd';
-import { FC, useRef, useState } from 'react';
+import { Button, Divider, Input, message as antdMessage, Spin } from 'antd';
+import { FC, useRef, useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 
 import { MessagesList } from '@/components/MessagesItem';
@@ -10,6 +10,7 @@ import { useUser } from '@/hooks/useUser';
 import { useGetConversationQuery, useSendMessageMutation } from '@/store/messagesApi';
 
 import styles from './ChatDetail.module.scss';
+import { ChatHeader } from '../ChatHeader';
 
 const ChatDetail: FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -35,14 +36,21 @@ const ChatDetail: FC = () => {
 
   const [sendMessage] = useSendMessageMutation();
 
+  // 📌 сбрасываем isFetchingMore, когда данные загрузились
+  useEffect(() => {
+    if (!isFetching) {
+      setIsFetchingMore(false);
+    }
+  }, [isFetching]);
+
   const messages = conversationData?.messages ? [...conversationData.messages].reverse() : [];
 
   const hasNextPage = conversationData ? page < conversationData.pagination.totalPages : false;
 
   const handleLoadMore = () => {
     if (!isFetchingMore && hasNextPage) {
-      setPage((prev) => prev + 1);
       setIsFetchingMore(true);
+      setPage((prev) => prev + 1);
     }
   };
 
@@ -51,18 +59,10 @@ const ChatDetail: FC = () => {
     try {
       await sendMessage({ text: inputValue, receiverId: userId }).unwrap();
       setInputValue('');
-
-      setTimeout(() => {
-        if (parentRef.current) {
-          parentRef.current.scrollTop = parentRef.current.scrollHeight;
-        }
-      }, 50);
     } catch {
       antdMessage.error('Failed to send message');
     }
   };
-
-  const parentRef = useRef<HTMLDivElement>(null);
 
   if (!id) return <MessengerAbout />;
   if (userId === null || isNaN(userId)) return <div>Unavailable ID</div>;
@@ -80,31 +80,29 @@ const ChatDetail: FC = () => {
   return (
     <div className={styles.chatLayout}>
       <div className={styles.chatWrapper}>
-        <Divider className={styles.divider} />
-
         <div className={styles.messagesLayout}>
+          <ChatHeader userName={conversationData.messages} />
           <MessagesList
             messages={messages}
             onLoadMore={handleLoadMore}
             isLoading={isFetching}
             hasNextPage={hasNextPage}
             currentUser={currentUser}
-            page={page}
           />
         </div>
-      </div>
 
-      <Space.Compact className={styles.inputBlock}>
-        <Input
-          value={inputValue}
-          onChange={(e) => setInputValue(e.target.value)}
-          placeholder="Type here..."
-          onPressEnter={handleSend}
-        />
-        <Button type="primary" onClick={handleSend}>
-          Send
-        </Button>
-      </Space.Compact>
+        <div className={styles.inputBlock}>
+          <Input
+            value={inputValue}
+            onChange={(e) => setInputValue(e.target.value)}
+            placeholder="Type here..."
+            onPressEnter={handleSend}
+          />
+          <Button type="primary" onClick={handleSend}>
+            Send
+          </Button>
+        </div>
+      </div>
     </div>
   );
 };

@@ -12,13 +12,21 @@ export function useInfiniteScroll(callback: () => void, options?: IntersectionOb
           callback();
         }
       },
-      { rootMargin: '0px', threshold: 0.1, ...options },
+      {
+        rootMargin: '0px',
+        threshold: 0.1,
+        ...options,
+      },
     );
 
-    observer.observe(loaderRef.current);
+    const current = loaderRef.current;
+    observer.observe(current);
 
-    return () => observer.disconnect();
-  }, [callback, options]);
+    return () => {
+      observer.unobserve(current);
+      observer.disconnect();
+    };
+  }, [callback, options?.root]);
 
   return loaderRef;
 }

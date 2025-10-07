@@ -1,12 +1,13 @@
-import { useVirtualizer } from '@tanstack/react-virtual';
-import { Avatar } from 'antd';
-import Paragraph from 'antd/es/typography/Paragraph';
+// MessagesList.tsx
+import { Avatar, Spin, Typography } from 'antd';
 import clsx from 'clsx';
-import { FC, useCallback, useEffect, useRef } from 'react';
+import React, { FC, memo, useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 
 import { Message } from '@/types';
 
 import styles from './MessagesItem.module.scss';
+
+const { Paragraph } = Typography;
 
 interface MessagesListProps {
   messages: Message[];
@@ -14,117 +15,142 @@ interface MessagesListProps {
   isLoading: boolean;
   hasNextPage: boolean;
   currentUser: string;
-  page: number;
 }
 
-export const MessagesList: FC<MessagesListProps> = ({
-  messages,
-  onLoadMore,
-  isLoading,
-  hasNextPage,
-  currentUser,
-  page,
-}) => {
-  const parentRef = useRef<HTMLDivElement>(null);
-  const prevScrollHeight = useRef(0);
-  const prevScrollTop = useRef(0);
-  const isRequestPending = useRef(false);
+export const MessagesList: FC<MessagesListProps> = memo(
+  ({ messages, onLoadMore, isLoading, hasNextPage, currentUser }) => {
+    const containerRef = useRef<HTMLDivElement>(null);
+    const loadTriggerRef = useRef<HTMLDivElement>(null);
+    const isInitialLoad = useRef(true);
+    const scrollData = useRef({
+      prevScrollHeight: 0,
+      prevMessagesLength: 0,
+      lastScrollTop: 0,
+      isLoadingMore: false,
+    });
 
-  const virtualizer = useVirtualizer({
-    count: messages.length,
-    getScrollElement: () => parentRef.current,
-    estimateSize: () => 80,
-    overscan: 5,
-  });
+    /** Обработчик подгрузки старых сообщений */
+    const handleIntersection = useCallback(
+      (entries: IntersectionObserverEntry[]) => {
+        const [entry] = entries;
+        const container = containerRef.current;
+        const s = scrollData.current;
 
-  const handleScroll = useCallback(() => {
-    if (!parentRef.current || isRequestPending.current || !hasNextPage) return;
+        if (
+          entry.isIntersecting &&
+          container &&
+          hasNextPage &&
+          !isLoading &&
+          !s.isLoadingMore &&
+          container.scrollTop <= 50
+        ) {
+          s.isLoadingMore = true;
+          s.prevScrollHeight = container.scrollHeight;
+          s.lastScrollTop = container.scrollTop;
+          onLoadMore();
+        }
+      },
+      [hasNextPage, isLoading, onLoadMore],
+    );
 
-    if (parentRef.current.scrollTop <= 50) {
-      prevScrollHeight.current = parentRef.current.scrollHeight;
-      prevScrollTop.current = parentRef.current.scrollTop;
-      isRequestPending.current = true;
-      onLoadMore();
-    }
-  }, [hasNextPage]);
+    /** Подключаем observer */
+    useEffect(() => {
+      const observer = new IntersectionObserver(handleIntersection, {
+        root: containerRef.current,
+        rootMargin: '30px 0px',
+        threshold: 0.1,
+      });
 
-  useEffect(() => {
-    const container = parentRef.current;
-    if (!container) return;
+      const trigger = loadTriggerRef.current;
+      if (trigger) observer.observe(trigger);
 
-    container.addEventListener('scroll', handleScroll);
-    return () => container.removeEventListener('scroll', handleScroll);
-  }, [handleScroll]);
+      return () => observer.disconnect();
+    }, [handleIntersection]);
 
-  // восстановление позиции
-  useEffect(() => {
-    if (!parentRef.current || !isRequestPending.current) return;
+    /** Сбрасываем флаг загрузки */
+    useEffect(() => {
+      if (!isLoading) scrollData.current.isLoadingMore = false;
+    }, [isLoading]);
 
-    if (!isLoading) {
-      const diff = parentRef.current.scrollHeight - prevScrollHeight.current;
-      parentRef.current.scrollTop = prevScrollTop.current + diff;
-      isRequestPending.current = false;
-    }
-  }, [messages, isLoading]);
+    /** Скролл вниз при первой загрузке */
+    useLayoutEffect(() => {
+      const container = containerRef.current;
+      if (container && isInitialLoad.current && messages.length > 0) {
+        container.scrollTop = container.scrollHeight;
+        isInitialLoad.current = false;
+      }
+    }, [messages.length]);
 
-  // скролл вниз при первом рендере (первое сообщение)
-  useEffect(() => {
-    if (messages.length > 0 && parentRef.current && page === 1) {
-      setTimeout(() => {
-        parentRef.current!.scrollTop = parentRef.current!.scrollHeight;
-      }, 0);
-    }
-  }, [messages.length, page]);
+    /** Восстановление позиции при подгрузке */
+    useLayoutEffect(() => {
+      const container = containerRef.current;
+      const s = scrollData.current;
+      if (!container) return;
 
-  return (
-    <div ref={parentRef} className={styles.virtualList} style={{ height: '100%', width: '100%', overflow: 'auto' }}>
-      <div
-        style={{
-          height: virtualizer.getTotalSize(),
-          width: '100%',
-          position: 'relative',
-        }}
-      >
-        {virtualizer.getVirtualItems().map((virtualItem) => {
-          const item = messages[virtualItem.index];
-          if (!item) return null;
+      if (s.prevScrollHeight && s.prevMessagesLength) {
+        const diff = container.scrollHeight - s.prevScrollHeight;
+        if (diff > 0) {
+          container.scrollTop = s.lastScrollTop + diff;
+        }
+        Object.assign(s, { prevScrollHeight: 0, lastScrollTop: 0 });
+      }
 
-          const isCurrentUser = item.sender.username === currentUser;
+      s.prevMessagesLength = messages.length;
+    }, [messages.length]);
 
-          return (
+    /** Автоскролл вниз при новом сообщении */
+    useEffect(() => {
+      const container = containerRef.current;
+      const s = scrollData.current;
+      if (!container || isInitialLoad.current) return;
+
+      const isAtBottom = container.scrollHeight - container.scrollTop - container.clientHeight < 100;
+
+      const newMessagesCount = messages.length - s.prevMessagesLength;
+      if (isAtBottom && newMessagesCount === 1) {
+        requestAnimationFrame(() => {
+          container.scrollTop = container.scrollHeight;
+        });
+      }
+    }, [messages.length]);
+
+    const renderMessage = useCallback(
+      (item: Message) => {
+        const isCurrentUser = item.sender.username === currentUser;
+        return (
+          <div
+            key={item.id}
+            className={clsx(styles.messageRow, {
+              [styles.right]: isCurrentUser,
+              [styles.left]: !isCurrentUser,
+            })}
+          >
+            {!isCurrentUser && <Avatar>{item.sender.username[0]}</Avatar>}
             <div
-              key={item.id}
-              ref={virtualizer.measureElement}
-              style={{
-                position: 'absolute',
-                top: 0,
-                left: 0,
-                width: '100%',
-                transform: `translateY(${virtualItem.start}px)`,
-              }}
+              className={clsx(styles.messageBubble, {
+                [styles.you]: isCurrentUser,
+                [styles.other]: !isCurrentUser,
+              })}
             >
-              <div
-                className={clsx(styles.messageRow, {
-                  [styles.right]: isCurrentUser,
-                  [styles.left]: !isCurrentUser,
-                })}
-              >
-                {!isCurrentUser && <Avatar>{item.sender.username[0]}</Avatar>}
-                <div
-                  className={clsx(styles.messageBubble, {
-                    [styles.you]: isCurrentUser,
-                    [styles.other]: !isCurrentUser,
-                  })}
-                >
-                  {!isCurrentUser && <div className={styles.senderName}>{item.sender.username}</div>}
-                  <Paragraph className={styles.messageText}>{item.text}</Paragraph>
-                  <div className={styles.messageMeta}>{new Date(item.createdAt).toLocaleString()}</div>
-                </div>
-              </div>
+              {!isCurrentUser && <div className={styles.senderName}>{item.sender.username}</div>}
+              <Paragraph className={styles.messageText}>{item.text}</Paragraph>
+              <div className={styles.messageMeta}>{new Date(item.createdAt).toLocaleString()}</div>
             </div>
-          );
-        })}
+          </div>
+        );
+      },
+      [currentUser],
+    );
+
+    return (
+      <div ref={containerRef} className={styles.messagesContainer}>
+        {hasNextPage && (
+          <div ref={loadTriggerRef} className={styles.loadTrigger}>
+            {isLoading && <Spin size="small" />}
+          </div>
+        )}
+        <div className={styles.messagesList}>{messages.map(renderMessage)}</div>
       </div>
-    </div>
-  );
-};
+    );
+  },
+);
