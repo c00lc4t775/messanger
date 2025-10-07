@@ -12,6 +12,7 @@
   "dependencies": {
     "@ant-design/icons": "^6.0.0",
     "@reduxjs/toolkit": "^2.8.2",
+    "@researchgate/react-intersection-list": "^3.0.12",
     "@tanstack/react-virtual": "^3.13.12",
     "@types/js-cookie": "^3.0.6",
     "@virtuoso.dev/message-list": "^1.13.3",
@@ -23,13 +24,15 @@
     "react": "18.3.1",
     "react-cookie": "^8.0.1",
     "react-dom": "18.3.1",
+    "react-intersection-list": "^0.0.3",
     "react-redux": "^9.2.0",
     "react-responsive": "^10.0.1",
     "react-router-dom": "^7.8.2",
     "react-virtualized": "^9.22.6",
     "react-virtuoso": "^4.14.0",
     "sass": "^1.90.0",
-    "socket.io-client": "^4.8.1"
+    "socket.io-client": "^4.8.1",
+    "virtua": "^0.44.2"
   },
   "devDependencies": {
     "@eslint/js": "^9.34.0",

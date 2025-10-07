@@ -1,7 +1,8 @@
 // MessagesList.tsx
 import { Avatar, Spin, Typography } from 'antd';
 import clsx from 'clsx';
-import React, { FC, memo, useCallback, useEffect, useLayoutEffect, useRef } from 'react';
+import React, { FC, memo, useCallback, useEffect, useRef } from 'react';
+import { VList, VListHandle } from 'virtua';
 
 import { Message } from '@/types';
 
@@ -19,137 +20,82 @@ interface MessagesListProps {
 
 export const MessagesList: FC<MessagesListProps> = memo(
   ({ messages, onLoadMore, isLoading, hasNextPage, currentUser }) => {
-    const containerRef = useRef<HTMLDivElement>(null);
-    const loadTriggerRef = useRef<HTMLDivElement>(null);
-    const isInitialLoad = useRef(true);
-    const scrollData = useRef({
-      prevScrollHeight: 0,
-      prevMessagesLength: 0,
-      lastScrollTop: 0,
-      isLoadingMore: false,
-    });
+    const vlistRef = useRef<VListHandle>(null);
+    const shouldStickToBottom = useRef(true);
+    const isPrepend = useRef(false);
 
-    /** Обработчик подгрузки старых сообщений */
-    const handleIntersection = useCallback(
-      (entries: IntersectionObserverEntry[]) => {
-        const [entry] = entries;
-        const container = containerRef.current;
-        const s = scrollData.current;
+    useEffect(() => {
+      if (!vlistRef.current || !shouldStickToBottom.current) return;
 
-        if (
-          entry.isIntersecting &&
-          container &&
-          hasNextPage &&
-          !isLoading &&
-          !s.isLoadingMore &&
-          container.scrollTop <= 50
-        ) {
-          s.isLoadingMore = true;
-          s.prevScrollHeight = container.scrollHeight;
-          s.lastScrollTop = container.scrollTop;
+      vlistRef.current.scrollToIndex(messages.length - 1, { align: 'end' });
+    }, [messages.length]);
+
+    const handleScroll = useCallback(
+      (offset: number) => {
+        if (!vlistRef.current) return;
+
+        const scrollSize = vlistRef.current.scrollSize;
+        const viewportSize = vlistRef.current.viewportSize;
+
+        shouldStickToBottom.current = offset - scrollSize + viewportSize >= -1.5;
+
+        if (offset < 100 && hasNextPage && !isLoading) {
+          isPrepend.current = true;
           onLoadMore();
         }
       },
       [hasNextPage, isLoading, onLoadMore],
     );
 
-    /** Подключаем observer */
-    useEffect(() => {
-      const observer = new IntersectionObserver(handleIntersection, {
-        root: containerRef.current,
-        rootMargin: '30px 0px',
-        threshold: 0.1,
-      });
-
-      const trigger = loadTriggerRef.current;
-      if (trigger) observer.observe(trigger);
-
-      return () => observer.disconnect();
-    }, [handleIntersection]);
-
-    /** Сбрасываем флаг загрузки */
-    useEffect(() => {
-      if (!isLoading) scrollData.current.isLoadingMore = false;
-    }, [isLoading]);
-
-    /** Скролл вниз при первой загрузке */
-    useLayoutEffect(() => {
-      const container = containerRef.current;
-      if (container && isInitialLoad.current && messages.length > 0) {
-        container.scrollTop = container.scrollHeight;
-        isInitialLoad.current = false;
-      }
-    }, [messages.length]);
-
-    /** Восстановление позиции при подгрузке */
-    useLayoutEffect(() => {
-      const container = containerRef.current;
-      const s = scrollData.current;
-      if (!container) return;
-
-      if (s.prevScrollHeight && s.prevMessagesLength) {
-        const diff = container.scrollHeight - s.prevScrollHeight;
-        if (diff > 0) {
-          container.scrollTop = s.lastScrollTop + diff;
-        }
-        Object.assign(s, { prevScrollHeight: 0, lastScrollTop: 0 });
-      }
-
-      s.prevMessagesLength = messages.length;
-    }, [messages.length]);
-
-    /** Автоскролл вниз при новом сообщении */
-    useEffect(() => {
-      const container = containerRef.current;
-      const s = scrollData.current;
-      if (!container || isInitialLoad.current) return;
-
-      const isAtBottom = container.scrollHeight - container.scrollTop - container.clientHeight < 100;
-
-      const newMessagesCount = messages.length - s.prevMessagesLength;
-      if (isAtBottom && newMessagesCount === 1) {
-        requestAnimationFrame(() => {
-          container.scrollTop = container.scrollHeight;
-        });
-      }
-    }, [messages.length]);
-
     const renderMessage = useCallback(
-      (item: Message) => {
-        const isCurrentUser = item.sender.username === currentUser;
+      (index: number) => {
+        const msg = messages[index];
+        const isCurrentUser = msg.sender.username === currentUser;
+
         return (
           <div
-            key={item.id}
+            key={msg.id}
             className={clsx(styles.messageRow, {
               [styles.right]: isCurrentUser,
               [styles.left]: !isCurrentUser,
             })}
           >
-            {!isCurrentUser && <Avatar>{item.sender.username[0]}</Avatar>}
+            {!isCurrentUser && <Avatar>{msg.sender.username[0]}</Avatar>}
             <div
               className={clsx(styles.messageBubble, {
                 [styles.you]: isCurrentUser,
                 [styles.other]: !isCurrentUser,
               })}
             >
-              {!isCurrentUser && <div className={styles.senderName}>{item.sender.username}</div>}
-              <Paragraph className={styles.messageText}>{item.text}</Paragraph>
-              <div className={styles.messageMeta}>{new Date(item.createdAt).toLocaleString()}</div>
+              {!isCurrentUser && <div className={styles.senderName}>{msg.sender.username}</div>}
+              <Paragraph className={styles.messageText}>{msg.text}</Paragraph>
+              <div className={styles.messageMeta}>{new Date(msg.createdAt).toLocaleString()}</div>
             </div>
           </div>
         );
       },
-      [currentUser],
+      [messages, currentUser],
     );
 
     return (
-      <div ref={containerRef} className={styles.messagesContainer}>
-        {hasNextPage && (
-          <div ref={loadTriggerRef} className={styles.loadTrigger}>
-            {isLoading && <Spin size="small" />}
+      <div style={{ width: '100%', height: '100vh', display: 'flex', flexDirection: 'column' }}>
+        <VList
+          ref={vlistRef}
+          count={messages.length}
+          reverse
+          shift={isPrepend.current}
+          onScroll={handleScroll}
+          overscan={5}
+          style={{ flex: 1 }}
+        >
+          {renderMessage}
+        </VList>
+
+        {isLoading && hasNextPage && (
+          <div style={{ textAlign: 'center', padding: 8 }}>
+            <Spin size="small" />
           </div>
         )}
-        <div className={styles.messagesList}>{messages.map(renderMessage)}</div>
       </div>
     );
   },

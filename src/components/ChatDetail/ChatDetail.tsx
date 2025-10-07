@@ -1,7 +1,7 @@
 import { skipToken } from '@reduxjs/toolkit/query';
 import { FetchBaseQueryError } from '@reduxjs/toolkit/query/react';
 import { Button, Divider, Input, message as antdMessage, Spin } from 'antd';
-import { FC, useRef, useState, useEffect } from 'react';
+import { FC, useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 
 import { MessagesList } from '@/components/MessagesItem';
@@ -9,8 +9,8 @@ import { MessengerAbout } from '@/components/MessengerAbout/MessengerAbout';
 import { useUser } from '@/hooks/useUser';
 import { useGetConversationQuery, useSendMessageMutation } from '@/store/messagesApi';
 
-import styles from './ChatDetail.module.scss';
 import { ChatHeader } from '../ChatHeader';
+import styles from './ChatDetail.module.scss';
 
 const ChatDetail: FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -28,15 +28,10 @@ const ChatDetail: FC = () => {
     isError,
     error,
     isFetching,
-  } = useGetConversationQuery(userId ? { userId, page } : skipToken, {
-    refetchOnFocus: false,
-    refetchOnReconnect: false,
-    refetchOnMountOrArgChange: false,
-  });
+  } = useGetConversationQuery(userId ? { userId, page } : skipToken, {});
 
   const [sendMessage] = useSendMessageMutation();
 
-  // 📌 сбрасываем isFetchingMore, когда данные загрузились
   useEffect(() => {
     if (!isFetching) {
       setIsFetchingMore(false);
@@ -44,13 +39,18 @@ const ChatDetail: FC = () => {
   }, [isFetching]);
 
   const messages = conversationData?.messages ? [...conversationData.messages].reverse() : [];
-
+  const totalPage = conversationData?.pagination.totalPages;
+  useEffect(() => {
+    if (Number(totalPage) < page) {
+      setPage(1);
+    }
+  });
   const hasNextPage = conversationData ? page < conversationData.pagination.totalPages : false;
 
   const handleLoadMore = () => {
     if (!isFetchingMore && hasNextPage) {
       setIsFetchingMore(true);
-      setPage((prev) => prev + 1);
+      setPage((prev) => prev + 0.5);
     }
   };
 
