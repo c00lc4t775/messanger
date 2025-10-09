@@ -1,4 +1,3 @@
-// src/socket.ts
 import Cookies from 'js-cookie';
 import { io, Socket } from 'socket.io-client';
 
@@ -13,14 +12,9 @@ export function getSocket(): Socket {
       transports: ['websocket'],
     });
 
-    // Для отладки
-    socket.on('connect', () => {
-      console.log('✅ Socket connected:', socket?.id);
-    });
+    socket.on('connect', () => {});
 
-    socket.on('disconnect', (reason) => {
-      console.log('❌ Socket disconnected:', reason);
-    });
+    socket.on('disconnect', (reason) => {});
 
     socket.on('connect_error', (err) => {
       console.error('⚠️ Socket connect error:', err.message);

@@ -7,7 +7,7 @@ import { clearUser, setUser } from './userSlice';
 
 export const authApi = createApi({
   reducerPath: 'authApi',
-  baseQuery: axiosBaseQuery({ baseUrl: 'http://localhost:3000' }), // явно передаем baseUrl
+  baseQuery: axiosBaseQuery({ baseUrl: 'http://localhost:3000' }),
   tagTypes: ['Auth'],
   endpoints: (builder) => ({
     register: builder.mutation<LoginResponse, RegisterRequest>({
@@ -62,13 +62,12 @@ export const authApi = createApi({
       async onQueryStarted(_, { dispatch, queryFulfilled }) {
         try {
           const { data } = await queryFulfilled;
-          // Update tokens after successful refresh
+
           if (data.access_token) {
-            // You might want to update tokens here if needed
+            dispatch(setUser({ ...data.user, access_token: data.access_token, refresh_token: data.refresh_token }));
           }
         } catch (error) {
           console.error('Token refresh failed:', error);
-          // Clear user data on refresh failure
           dispatch(clearUser());
         }
       },

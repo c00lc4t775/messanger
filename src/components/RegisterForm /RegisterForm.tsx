@@ -1,22 +1,21 @@
 import { Button, Checkbox, Form, FormProps, Input } from 'antd';
+import Cookies from 'js-cookie';
 import { useEffect } from 'react';
-import { useCookies } from 'react-cookie';
+import { useSelector } from 'react-redux';
 import { Link } from 'react-router';
 import { useNavigate } from 'react-router';
-import { useSelector } from 'react-redux';
 
 import { useRegisterMutation } from '@/store/authApi';
-import { Login } from '@/types/login';
 import { selectIsAuthenticated } from '@/store/userSlice';
+import { Login } from '@/types/login';
 
 import styles from './RegisterForm.module.scss';
 export const RegisterForm = () => {
   const [login, { isLoading, error }] = useRegisterMutation();
-  const [cookies, setCookie] = useCookies(['access_token']);
+
   const navigate = useNavigate();
   const isAuthenticated = useSelector(selectIsAuthenticated);
-  
-  // Редирект при успешной авторизации
+
   useEffect(() => {
     if (isAuthenticated) {
       navigate('/chat');
@@ -25,20 +24,18 @@ export const RegisterForm = () => {
   const onFinish: FormProps<Login>['onFinish'] = async (values) => {
     try {
       const res = await login({ username: values.username, password: values.password }).unwrap();
-      console.log('Registered:', res);
-      setCookie('access_token', res.access_token, {
+      Cookies.set('access_token', res.access_token, {
         path: '/',
         maxAge: 60 * 60 * 24 * 30,
         sameSite: 'lax',
       });
-      // Редирект происходит в useEffect при изменении isAuthenticated
     } catch (err) {
       console.error('Registration failed:', err);
     }
   };
 
   const onFinishFailed: FormProps<Login>['onFinishFailed'] = (errorInfo) => {
-    console.log('Failed:', errorInfo);
+    console.error('Failed:', errorInfo);
   };
 
   return (

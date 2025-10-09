@@ -22,7 +22,6 @@ export const ChatHeader: FC<HeaderProps> = ({ userName }) => {
   const isMobile = useMediaQuery({ maxWidth: 600 });
 
   const dialog = userName?.[0];
-  // console.log(dialog);
 
   if (!dialog) {
     return (

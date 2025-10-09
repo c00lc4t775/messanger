@@ -7,6 +7,7 @@ import { FC, useEffect, useRef, useState } from 'react';
 import { useInView } from '@/hooks/useInView';
 import { Message } from '@/types';
 
+import { DateSend } from '../DateSend';
 import styles from './MessagesItem.module.scss';
 
 interface MessagesListProps {
@@ -100,7 +101,7 @@ export const MessagesList: FC<MessagesListProps> = ({
                 }}
                 ref={loaderRef}
               >
-                {isLoader ? (
+                {isLoader && (
                   <div
                     style={{
                       height: 80,
@@ -112,8 +113,6 @@ export const MessagesList: FC<MessagesListProps> = ({
                   >
                     <Spin spinning={isLoading} />
                   </div>
-                ) : (
-                  <div />
                 )}
               </div>
             );
@@ -157,7 +156,7 @@ export const MessagesList: FC<MessagesListProps> = ({
                 >
                   {!isCurrentUser && <div className={styles.senderName}>{item.sender.username}</div>}
                   <Paragraph className={styles.messageText}>{item.text}</Paragraph>
-                  <div className={styles.messageMeta}>{new Date(item.createdAt).toLocaleString()}</div>
+                  <div className={styles.messageMeta}>{item.createdAt.toLocaleString()}</div>
                 </div>
               </div>
             </div>

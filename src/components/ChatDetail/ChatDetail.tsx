@@ -9,6 +9,7 @@ import { MessengerAbout } from '@/components/MessengerAbout/MessengerAbout';
 import { useUser } from '@/hooks/useUser';
 import { useGetConversationQuery, useSendMessageMutation } from '@/store/messagesApi';
 
+import { ChatHeader } from '../ChatHeader';
 import styles from './ChatDetail.module.scss';
 
 const ChatDetail: FC = () => {
@@ -21,7 +22,6 @@ const ChatDetail: FC = () => {
   const [inputValue, setInputValue] = useState('');
   const parentRef = useRef<HTMLDivElement>(null);
 
-  // Сбрасываем страницу при смене чата
   useEffect(() => {
     setPage(1);
   }, [id]);
@@ -51,7 +51,6 @@ const ChatDetail: FC = () => {
       await sendMessage({ text: inputValue, receiverId: userId }).unwrap();
       setInputValue('');
 
-      // Скролл вниз после отправки сообщения
       setTimeout(() => {
         if (parentRef.current) {
           parentRef.current.scrollTop = parentRef.current.scrollHeight;
@@ -78,15 +77,14 @@ const ChatDetail: FC = () => {
   return (
     <div className={styles.chatLayout}>
       <div className={styles.chatWrapper}>
-        <Divider className={styles.divider} />
-
+        <ChatHeader userName={conversationData.messages} />
         <div className={styles.messagesLayout}>
           <MessagesList
             messages={messages}
             onLoadMore={handleLoadMore}
             isLoading={isFetching}
             hasNextPage={hasNextPage}
-            currentUser={currentUser || ''}
+            currentUser={currentUser}
             page={page}
           />
         </div>

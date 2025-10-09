@@ -39,7 +39,6 @@ const createAxiosInstance = (baseUrl: string): AxiosInstance => {
             throw new Error('No refresh token found');
           }
 
-          // Call refresh token endpoint
           const refreshResponse = await axios.post(
             `${baseUrl}/auth/refresh`,
             { refreshToken },

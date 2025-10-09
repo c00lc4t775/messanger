@@ -1,6 +1,6 @@
 import { Button, Checkbox, Form, FormProps, Input } from 'antd';
+import Cookies from 'js-cookie';
 import { useEffect } from 'react';
-import { useCookies } from 'react-cookie';
 import { useSelector } from 'react-redux';
 import { Link, Navigate } from 'react-router';
 
@@ -13,23 +13,23 @@ import styles from './LoginForm.module.scss';
 
 export const LoginForm = () => {
   const [login, { isLoading, error }] = useLoginMutation();
-  const [cookies, setCookie] = useCookies(['access_token']);
+
   const [checkToken] = useCheckTokenMutation();
   const isAuthenticated = useSelector(selectIsAuthenticated);
 
   useEffect(() => {
     const validateToken = async () => {
       try {
-        await checkToken({ token: cookies.access_token }).unwrap();
+        await checkToken({ token: String(Cookies.get('access_token')) }).unwrap();
       } catch (error) {
         console.error('Token validation failed:', error);
       }
     };
 
-    if (cookies.access_token) {
+    if (Cookies.get('access_token')) {
       validateToken();
     }
-  }, [checkToken, cookies.access_token]);
+  }, [checkToken, Cookies.get('access_token')]);
 
   if (isAuthenticated) {
     return <Navigate to={AppRoutes.CHAT} replace />;
@@ -38,18 +38,14 @@ export const LoginForm = () => {
   const onFinish: FormProps<Login>['onFinish'] = async (values) => {
     try {
       const res = await login({ username: values.username, password: values.password }).unwrap();
-      setCookie('access_token', res.access_token, {
-        path: '/',
-        maxAge: 60 * 60 * 24 * 30,
-        sameSite: 'lax',
-      });
+      Cookies.set('access_token', res.access_token, { path: '/', maxAge: 60 * 60 * 24 * 30, sameSite: 'lax' });
     } catch (err) {
       console.error('Login failed:', err);
     }
   };
 
   const onFinishFailed: FormProps<Login>['onFinishFailed'] = (errorInfo) => {
-    console.log('Failed:', errorInfo);
+    console.error('Failed:', errorInfo);
   };
 
   return (

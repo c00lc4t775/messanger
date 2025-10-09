@@ -2,7 +2,6 @@ import './styles/index.scss';
 
 import { ConfigProvider } from 'antd';
 import { lazy, StrictMode } from 'react';
-import { CookiesProvider } from 'react-cookie';
 import { createRoot } from 'react-dom/client';
 import { Provider } from 'react-redux';
 import { createBrowserRouter, RouterProvider } from 'react-router';
@@ -37,14 +36,12 @@ const router = createBrowserRouter([
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <CookiesProvider>
-      <ConfigProvider theme={themeCust}>
-        <Provider store={store}>
-          <AuthWrapper>
-            <RouterProvider router={router} />
-          </AuthWrapper>
-        </Provider>
-      </ConfigProvider>
-    </CookiesProvider>
+    <ConfigProvider theme={themeCust}>
+      <Provider store={store}>
+        <AuthWrapper>
+          <RouterProvider router={router} />
+        </AuthWrapper>
+      </Provider>
+    </ConfigProvider>
   </StrictMode>,
 );

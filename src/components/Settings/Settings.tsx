@@ -34,11 +34,8 @@ const Settings = () => {
   const navigate = useNavigate();
 
   const handleLogout = () => {
-    // Clear tokens from storage
     TokenService.clearTokens();
-    // Clear user from Redux store
     dispatch(clearUser());
-    // Redirect to login page
     navigate('/login');
   };
   return (

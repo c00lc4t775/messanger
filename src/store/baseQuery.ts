@@ -42,10 +42,10 @@ export const baseQueryWithReauth: BaseQueryFn<string | FetchArgs, unknown, Fetch
 
           if (refreshResult.data) {
             const response = refreshResult.data as RefreshTokenResponse;
-            // Update tokens with the correct field names
+
             TokenService.setTokens({
               accessToken: response.access_token,
-              refreshToken: refreshToken, // Keep the same refresh token
+              refreshToken: refreshToken,
             });
 
             pendingRequests.forEach((callback) => callback());
