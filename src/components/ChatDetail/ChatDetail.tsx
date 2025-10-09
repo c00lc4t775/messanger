@@ -1,17 +1,14 @@
 import { skipToken } from '@reduxjs/toolkit/query';
 import { FetchBaseQueryError } from '@reduxjs/toolkit/query/react';
-import { Button, Divider, Input, message as antdMessage, Spin } from 'antd';
+import { Button, Divider, Input, message as antdMessage, Space, Spin } from 'antd';
 import { FC, useEffect, useRef, useState } from 'react';
-import { useInView } from 'react-intersection-observer';
 import { useParams } from 'react-router-dom';
-import { Virtuoso } from 'react-virtuoso';
 
 import { MessagesList } from '@/components/MessagesItem';
 import { MessengerAbout } from '@/components/MessengerAbout/MessengerAbout';
 import { useUser } from '@/hooks/useUser';
 import { useGetConversationQuery, useSendMessageMutation } from '@/store/messagesApi';
 
-import { ChatHeader } from '../ChatHeader';
 import styles from './ChatDetail.module.scss';
 
 const ChatDetail: FC = () => {
@@ -22,17 +19,12 @@ const ChatDetail: FC = () => {
 
   const [page, setPage] = useState(1);
   const [inputValue, setInputValue] = useState('');
-  const loaderRef = useRef<HTMLDivElement>(null);
-  const [isVisible, setIsVisible] = useState(false);
-  // const [isFetchingMore, setIsFetchingMore] = useState(false);
+  const parentRef = useRef<HTMLDivElement>(null);
 
-  // const [ref] = useInView({
-  // onChange: (inView) => {
-  //   if (inView) {
-  //     console.log('hi');
-  //   }
-  // },
-  // });
+  // Сбрасываем страницу при смене чата
+  useEffect(() => {
+    setPage(1);
+  }, [id]);
 
   const {
     data: conversationData,
@@ -40,30 +32,15 @@ const ChatDetail: FC = () => {
     isError,
     error,
     isFetching,
-  } = useGetConversationQuery(userId ? { userId, page } : skipToken, {});
+  } = useGetConversationQuery(userId ? { userId, page } : skipToken);
 
   const [sendMessage] = useSendMessageMutation();
 
-  // useEffect(() => {
-  //   if (!isFetching) {
-  //     setIsFetchingMore(false);
-  //   }
-  // }, [isFetching]);
-
   const messages = conversationData?.messages ? [...conversationData.messages].reverse() : [];
-  const totalPage = conversationData?.pagination.totalPages;
-
-  // TODO: избавиться
-  // useEffect(() => {
-  //   if (Number(totalPage) < page) {
-  //     setPage(1);
-  //   }
-  // });
-  const hasNextPage = (totalPage && page < totalPage) || false;
+  const hasNextPage = conversationData ? page < conversationData.pagination.totalPages : false;
 
   const handleLoadMore = () => {
-    if (!isFetching && hasNextPage) {
-      // setIsFetchingMore(true);
+    if (hasNextPage && !isFetching) {
       setPage((prev) => prev + 1);
     }
   };
@@ -73,38 +50,17 @@ const ChatDetail: FC = () => {
     try {
       await sendMessage({ text: inputValue, receiverId: userId }).unwrap();
       setInputValue('');
+
+      // Скролл вниз после отправки сообщения
+      setTimeout(() => {
+        if (parentRef.current) {
+          parentRef.current.scrollTop = parentRef.current.scrollHeight;
+        }
+      }, 100);
     } catch {
       antdMessage.error('Failed to send message');
     }
   };
-
-  console.log({ isVisible });
-  useEffect(() => {
-    console.log({ ref: loaderRef.current });
-    const observer = new IntersectionObserver((entries) => {
-      console.log({ entries });
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          setIsVisible(true);
-        }
-        // setIsVisible(entry.isIntersecting);
-      });
-    });
-
-    if (loaderRef.current) {
-      console.log('observe');
-      observer.observe(loaderRef.current);
-    }
-
-    // Cleanup function: disconnect the observer when the component unmounts
-    return () => {
-      if (loaderRef.current) {
-        console.log('unobserve');
-
-        observer.unobserve(loaderRef.current);
-      }
-    };
-  }, []); // Empty dependency array ensures this runs only once on mount
 
   if (!id) return <MessengerAbout />;
   if (userId === null || isNaN(userId)) return <div>Unavailable ID</div>;
@@ -122,38 +78,31 @@ const ChatDetail: FC = () => {
   return (
     <div className={styles.chatLayout}>
       <div className={styles.chatWrapper}>
+        <Divider className={styles.divider} />
+
         <div className={styles.messagesLayout}>
-          {/* <div ref={loaderRef}>loader</div> */}
-          <ChatHeader userName={conversationData.messages} />
-          {/* <MessagesList
+          <MessagesList
             messages={messages}
             onLoadMore={handleLoadMore}
             isLoading={isFetching}
             hasNextPage={hasNextPage}
-            currentUser={currentUser}loaderRef
-          /> */}
-          <Virtuoso
-            data={conversationData.messages}
-            itemContent={(_index, message) => <div style={{ padding: '16px' }}>{message.text}</div>}
-            components={{
-              Header: () => <div ref={loaderRef}>im Header</div>,
-            }}
-            initialTopMostItemIndex={conversationData.messages.length - 1}
+            currentUser={currentUser || ''}
+            page={page}
           />
-        </div>
-
-        <div className={styles.inputBlock}>
-          <Input
-            value={inputValue}
-            onChange={(e) => setInputValue(e.target.value)}
-            placeholder="Type here..."
-            onPressEnter={handleSend}
-          />
-          <Button type="primary" onClick={handleSend}>
-            Send
-          </Button>
         </div>
       </div>
+
+      <Space.Compact className={styles.inputBlock}>
+        <Input
+          value={inputValue}
+          onChange={(e) => setInputValue(e.target.value)}
+          placeholder="Type here..."
+          onPressEnter={handleSend}
+        />
+        <Button type="primary" onClick={handleSend}>
+          Send
+        </Button>
+      </Space.Compact>
     </div>
   );
 };
