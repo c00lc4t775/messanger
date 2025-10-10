@@ -2,13 +2,15 @@ import { useVirtualizer } from '@tanstack/react-virtual';
 import { Avatar, Spin } from 'antd';
 import Paragraph from 'antd/es/typography/Paragraph';
 import clsx from 'clsx';
+import dayjs from 'dayjs';
+import calendar from 'dayjs/plugin/calendar';
 import { FC, useEffect, useRef, useState } from 'react';
 
 import { useInView } from '@/hooks/useInView';
 import { Message } from '@/types';
 
-import { DateSend } from '../DateSend';
 import styles from './MessagesItem.module.scss';
+dayjs.extend(calendar);
 
 interface MessagesListProps {
   messages: Message[];
@@ -122,7 +124,7 @@ export const MessagesList: FC<MessagesListProps> = ({
           const item = messages[messageIndex];
           if (!item) return null;
 
-          const isCurrentUser = item.sender.username === currentUser;
+          const isCurrentUser = item.sender.username === currentUser ;
 
           return (
             <div
@@ -156,7 +158,7 @@ export const MessagesList: FC<MessagesListProps> = ({
                 >
                   {!isCurrentUser && <div className={styles.senderName}>{item.sender.username}</div>}
                   <Paragraph className={styles.messageText}>{item.text}</Paragraph>
-                  <div className={styles.messageMeta}>{item.createdAt.toLocaleString()}</div>
+                  <div className={styles.messageMeta}>{dayjs(item.createdAt.toLocaleString()).calendar()}</div>
                 </div>
               </div>
             </div>

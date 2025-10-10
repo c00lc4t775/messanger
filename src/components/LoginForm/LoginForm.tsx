@@ -38,7 +38,10 @@ export const LoginForm = () => {
   const onFinish: FormProps<Login>['onFinish'] = async (values) => {
     try {
       const res = await login({ username: values.username, password: values.password }).unwrap();
-      Cookies.set('access_token', res.access_token, { path: '/', maxAge: 60 * 60 * 24 * 30, sameSite: 'lax' });
+      console.log(res);
+
+      Cookies.set('access_token', res.access_token);
+      console.log(Cookies.get('access_token'));
     } catch (err) {
       console.error('Login failed:', err);
     }

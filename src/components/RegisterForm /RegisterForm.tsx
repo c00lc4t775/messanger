@@ -24,11 +24,7 @@ export const RegisterForm = () => {
   const onFinish: FormProps<Login>['onFinish'] = async (values) => {
     try {
       const res = await login({ username: values.username, password: values.password }).unwrap();
-      Cookies.set('access_token', res.access_token, {
-        path: '/',
-        maxAge: 60 * 60 * 24 * 30,
-        sameSite: 'lax',
-      });
+      Cookies.set('access_token', res.access_token);
     } catch (err) {
       console.error('Registration failed:', err);
     }

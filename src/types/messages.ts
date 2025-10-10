@@ -7,30 +7,21 @@ export interface ConversationResponse {
   };
 }
 
+type Contact = {
+  id: number;
+  username: string;
+};
+
 export interface Message {
   id: number;
   text: string;
-  sender: {
-    id: number;
-    username: string;
-  };
-  receiver: {
-    id: number;
-    username: string;
-  };
+  sender: Contact;
+  receiver: Contact;
   createdAt: string;
 }
 
 export interface Dialog {
   id: number;
-  lastMessage: string;
-  sender: {
-    id: number;
-    username: string;
-  };
-  receiver: {
-    id: number;
-    username: string;
-  };
-  createdAt: string;
+  contact: Contact;
+  lastMessage: Message;
 }

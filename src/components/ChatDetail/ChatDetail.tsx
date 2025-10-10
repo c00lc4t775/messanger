@@ -36,7 +36,8 @@ const ChatDetail: FC = () => {
 
   const [sendMessage] = useSendMessageMutation();
 
-  const messages = conversationData?.messages ? [...conversationData.messages].reverse() : [];
+  // Теперь сообщения уже отсортированы от старых к новым
+  const messages = conversationData?.messages ?? [];
   const hasNextPage = conversationData ? page < conversationData.pagination.totalPages : false;
 
   const handleLoadMore = () => {
@@ -50,12 +51,6 @@ const ChatDetail: FC = () => {
     try {
       await sendMessage({ text: inputValue, receiverId: userId }).unwrap();
       setInputValue('');
-
-      setTimeout(() => {
-        if (parentRef.current) {
-          parentRef.current.scrollTop = parentRef.current.scrollHeight;
-        }
-      }, 100);
     } catch {
       antdMessage.error('Failed to send message');
     }
@@ -77,7 +72,7 @@ const ChatDetail: FC = () => {
   return (
     <div className={styles.chatLayout}>
       <div className={styles.chatWrapper}>
-        <ChatHeader userName={conversationData.messages} />
+        <ChatHeader userName={messages} />
         <div className={styles.messagesLayout}>
           <MessagesList
             messages={messages}

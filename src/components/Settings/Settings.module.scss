@@ -1,3 +1,8 @@
+@mixin mobile {
+  @media (max-width: 600px) {
+    @content;
+  }
+}
 .detailLayout {
   background: var(--background);
   border-radius: 16px;
@@ -29,6 +34,12 @@
   display: flex;
   align-items: center;
   justify-content: center;
+
+  @include mobile {
+    width: 96px;
+    height: 96px;
+    font-size: 20px;
+  }
 }
 
 .headerActions {
