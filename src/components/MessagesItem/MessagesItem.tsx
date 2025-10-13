@@ -124,7 +124,7 @@ export const MessagesList: FC<MessagesListProps> = ({
           const item = messages[messageIndex];
           if (!item) return null;
 
-          const isCurrentUser = item.sender.username === currentUser ;
+          const isCurrentUser = item.sender.username === currentUser;
 
           return (
             <div
@@ -158,7 +158,16 @@ export const MessagesList: FC<MessagesListProps> = ({
                 >
                   {!isCurrentUser && <div className={styles.senderName}>{item.sender.username}</div>}
                   <Paragraph className={styles.messageText}>{item.text}</Paragraph>
-                  <div className={styles.messageMeta}>{dayjs(item.createdAt.toLocaleString()).calendar()}</div>
+                  <div className={styles.messageMeta}>
+                    {dayjs(item.createdAt.toLocaleString()).calendar(null, {
+                      sameDay: '[Today at] h:mm A',
+                      nextDay: '[Tomorrow]',
+                      nextWeek: 'dddd',
+                      lastDay: '[Yesterday]',
+                      lastWeek: '[Last] dddd',
+                      sameElse: 'DD/MM/YYYY',
+                    })}
+                  </div>
                 </div>
               </div>
             </div>

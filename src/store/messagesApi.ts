@@ -5,21 +5,6 @@ import { getSocket } from '@/utils/socket';
 
 import { baseQuery } from './baseQuery';
 
-interface SocketMessage {
-  from: string;
-  to: string;
-  timestamp: string;
-  message: string;
-  senderId?: number;
-  receiverId?: number;
-  companionId?: number;
-}
-
-interface SocketChatUpdate {
-  companionId: number;
-  messages: Message[];
-}
-
 interface ConversationResponse {
   messages: Message[];
   pagination: {
@@ -29,16 +14,6 @@ interface ConversationResponse {
     totalPages: number;
   };
 }
-
-// interface DialogsResponse {
-//   dialogs: Dialog[];
-//   pagination: {
-//     total: number;
-//     page: number;
-//     limit: number;
-//     totalPages: number;
-//   };
-// }
 
 type DialogsResponse = Dialog[];
 
@@ -70,22 +45,6 @@ const TAG_TYPES = {
 const normalizePage = (page?: number): number => page ?? 1;
 const normalizeLimit = (limit?: number): number => limit ?? 20;
 
-const createMessageFromSocket = (data: SocketMessage): Message => ({
-  id: Date.now().toString(),
-  text: data.message,
-  sender: { id: data.senderId ?? 0, username: data.from },
-  receiver: { id: data.receiverId ?? 0, username: data.to },
-  createdAt: data.timestamp,
-});
-
-const createDialogFromSocket = (data: SocketMessage): Dialog => ({
-  id: Date.now().toString(),
-  sender: { id: data.senderId ?? 0, username: data.from },
-  receiver: { id: data.receiverId ?? 0, username: data.to },
-  lastMessage: data.message,
-  createdAt: data.timestamp,
-});
-
 export const messagesApi = createApi({
   reducerPath: 'messagesApi',
   baseQuery,
@@ -102,7 +61,7 @@ export const messagesApi = createApi({
         },
       }),
 
-      serializeQueryArgs: ({ queryArgs }: any) => String(queryArgs.userId ?? 'unknown'),
+      serializeQueryArgs: ({ queryArgs }) => String(queryArgs.userId ?? 'unknown'),
 
       merge: (currentCache, incomingData, { arg }) => {
         const normalizedPage = normalizePage(arg.page);
@@ -125,71 +84,53 @@ export const messagesApi = createApi({
       },
 
       async onCacheEntryAdded(arg, { updateCachedData, cacheDataLoaded, cacheEntryRemoved, dispatch }) {
-        let newMessageHandler: ((data: SocketMessage) => void) | undefined;
-        let updateChatHandler: ((data: SocketChatUpdate) => void) | undefined;
-
         try {
           await cacheDataLoaded;
           const socket = getSocket();
 
-          // newMessageHandler = (data: SocketMessage) => {
-          //   const belongsToConversation = (() => {
-          //     if (typeof data.companionId === 'number') {
-          //       return data.companionId === arg.userId;
-          //     }
-          //     if (typeof data.receiverId === 'number' && typeof data.senderId === 'number') {
-          //       return data.receiverId === arg.userId || data.senderId === arg.userId;
-          //     }
+          const handleNewMessage = (message: Message) => {
+            const isCurrentChatMessage = message.sender.id === arg.userId || message.receiver.id === arg.userId;
 
-          //     if (String(arg.userId) === data.from || String(arg.userId) === data.to) {
-          //       return true;
-          //     }
+            if (!isCurrentChatMessage) return;
 
-          //     return false;
-          //   })();
+            updateCachedData((draft) => {
+              if (!Array.isArray(draft.messages)) draft.messages = [];
 
-          //   if (!belongsToConversation) return;
+              const messageExists = draft.messages.some((m) => m.id === message.id);
+              if (!messageExists) {
+                draft.messages.push(message);
+              }
+            });
 
-          //   updateCachedData((draft) => {
-          //     const newMessage = createMessageFromSocket(data);
+            dispatch(
+              messagesApi.util.updateQueryData('getDialogs', { page: 1, limit: 20 }, (draft) => {
+                if (!Array.isArray(draft)) return;
 
-          //     if (!Array.isArray(draft.messages)) draft.messages = [];
-          //     draft.messages.push(newMessage);
-          //   });
+                const companionId = message.sender.id === arg.userId ? message.receiver.id : message.sender.id;
 
-          //   // Обновляем диалоги при новом сообщении
-          //   try {
-          //     dispatch(
-          //       messagesApi.util.updateQueryData('getDialogs', { page: 1, limit: 20 }, (draft) => {
-          //         if (!draft || !Array.isArray(draft.dialogs)) return;
+                const existingDialogIndex = draft.findIndex(
+                  (dialog) => dialog.sender.id === companionId || dialog.receiver.id === companionId,
+                );
 
-          //         const idx = draft.dialogs.findIndex(
-          //           (d) =>
-          //             d.sender.username === data.from ||
-          //             d.receiver.username === data.from ||
-          //             (data.senderId && (d.sender.id === data.senderId || d.receiver.id === data.senderId)),
-          //         );
-          //         const now = data.timestamp;
-          //         if (idx !== -1) {
-          //           draft.dialogs[idx] = {
-          //             ...draft.dialogs[idx],
-          //             lastMessage: data.message,
-          //             createdAt: now,
-          //           };
+                const updatedDialog: Dialog = {
+                  id: companionId.toString(),
+                  sender: message.sender,
+                  receiver: message.receiver,
+                  lastMessage: message.text,
+                  createdAt: message.createdAt,
+                };
 
-          //           const [dlg] = draft.dialogs.splice(idx, 1);
-          //           draft.dialogs.unshift(dlg);
-          //         } else {
-          //           draft.dialogs.unshift(createDialogFromSocket(data));
-          //         }
-          //       }),
-          //     );
-          //   } catch (e) {
-          //     console.error('Error updating dialogs from new message:', e);
-          //   }
-          // };
+                if (existingDialogIndex !== -1) {
+                  draft.splice(existingDialogIndex, 1);
+                  draft.unshift(updatedDialog);
+                } else {
+                  draft.unshift(updatedDialog);
+                }
+              }),
+            );
+          };
 
-          updateChatHandler = (data: SocketChatUpdate) => {
+          const handleChatUpdate = (data: { companionId: number; messages: Message[] }) => {
             if (data.companionId === arg.userId) {
               updateCachedData((draft) => {
                 draft.messages = [...data.messages];
@@ -197,16 +138,8 @@ export const messagesApi = createApi({
             }
           };
 
-          socket.on('new_message', (message: Message) => {
-            // console.log(payload);
-            // TODO: update cacheDatat
-            // TODO: update dialogs
-            // (draft) => {
-            // const messageDialog = draft.dialogs.find((dialog) => dialog.contact.username === message.sender.username )
-            // messageDialog.lastMessage = message
-            // return draft
-            // }
-          });
+          socket.on('new_message', handleNewMessage);
+          socket.on('update_chat', handleChatUpdate);
 
           socket.emit('join_chat', { companionId: arg.userId });
 
@@ -215,8 +148,8 @@ export const messagesApi = createApi({
           console.error('Error in conversation socket handler:', error);
         } finally {
           const socket = getSocket();
-          if (newMessageHandler) socket.off('new_message', newMessageHandler);
-          if (updateChatHandler) socket.off('update_chat', updateChatHandler);
+          socket.off('new_message');
+          socket.off('update_chat');
         }
       },
 
@@ -233,59 +166,53 @@ export const messagesApi = createApi({
         },
       }),
 
-      // merge: (currentCache, newCache) => {
-      //   if (!currentCache.dialogs) currentCache.dialogs = [];
-      //   currentCache.dialogs = [...currentCache.dialogs, ...(newCache.dialogs || [])];
-      //   currentCache.pagination = { ...newCache.pagination };
-      // },
-
       forceRefetch({ currentArg, previousArg }) {
         return currentArg?.page !== previousArg?.page || currentArg?.limit !== previousArg?.limit;
       },
 
       async onCacheEntryAdded(_arg, { updateCachedData, cacheDataLoaded, cacheEntryRemoved }) {
-        let newMessageHandler: ((data: SocketMessage) => void) | undefined;
-
         try {
           await cacheDataLoaded;
           const socket = getSocket();
 
-          newMessageHandler = (data: SocketMessage) => {
+          const handleNewMessage = (message: Message) => {
             updateCachedData((draft) => {
-              // if (!draft.dialogs) draft.dialogs = [];
+              if (!Array.isArray(draft)) return;
 
-              const newDialog = createDialogFromSocket(data);
+              const companionId = message.sender.id;
 
-              const existingIndex = draft.findIndex(
-                (dialog) =>
-                  dialog.sender.username === data.from ||
-                  dialog.receiver.username === data.from ||
-                  (data.senderId && (dialog.sender.id === data.senderId || dialog.receiver.id === data.senderId)),
+              const existingDialogIndex = draft.findIndex(
+                (dialog) => dialog.sender.id === companionId || dialog.receiver.id === companionId,
               );
 
-              if (existingIndex !== -1) {
-                draft[existingIndex] = {
-                  ...draft[existingIndex],
-                  lastMessage: data.message,
-                  createdAt: data.timestamp,
-                };
+              const updatedDialog: Dialog = {
+                id: companionId.toString(),
+                sender: message.sender,
+                receiver: message.receiver,
+                lastMessage: message.text,
+                createdAt: message.createdAt,
+              };
 
-                const [dlg] = draft.splice(existingIndex, 1);
-                draft.unshift(dlg);
+              if (existingDialogIndex !== -1) {
+                const [removedDialog] = draft.splice(existingDialogIndex, 1);
+                draft.unshift({
+                  ...removedDialog,
+                  lastMessage: message.text,
+                  createdAt: message.createdAt,
+                });
               } else {
-                draft.unshift(newDialog);
+                draft.unshift(updatedDialog);
               }
             });
           };
 
-          socket.on('new_message', newMessageHandler);
-
+          socket.on('new_message', handleNewMessage);
           await cacheEntryRemoved;
         } catch (error) {
           console.error('Error in dialogs socket handler:', error);
         } finally {
           const socket = getSocket();
-          if (newMessageHandler) socket.off('new_message', newMessageHandler);
+          socket.off('new_message');
         }
       },
 
@@ -311,8 +238,6 @@ export const messagesApi = createApi({
           return { error: customError };
         }
       },
-      // Убраны optimistic updates и onQueryStarted
-      // Сообщение будет приходить через сокет new_message
     }),
 
     refreshConversation: build.mutation<void, RefreshConversationArgs>({
@@ -332,6 +257,4 @@ export type {
   GetDialogsArgs,
   RefreshConversationArgs,
   SendMessageArgs,
-  SocketChatUpdate,
-  SocketMessage,
 };

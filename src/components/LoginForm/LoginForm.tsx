@@ -41,7 +41,6 @@ export const LoginForm = () => {
       console.log(res);
 
       Cookies.set('access_token', res.access_token);
-      console.log(Cookies.get('access_token'));
     } catch (err) {
       console.error('Login failed:', err);
     }
