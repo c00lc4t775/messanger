@@ -94,8 +94,6 @@ export const messagesApi = createApi({
             if (!isCurrentChatMessage) return;
 
             updateCachedData((draft) => {
-              if (!Array.isArray(draft.messages)) draft.messages = [];
-
               const messageExists = draft.messages.some((m) => m.id === message.id);
               if (!messageExists) {
                 draft.messages.push(message);
@@ -140,7 +138,6 @@ export const messagesApi = createApi({
 
           socket.on('new_message', handleNewMessage);
           socket.on('update_chat', handleChatUpdate);
-
           socket.emit('join_chat', { companionId: arg.userId });
 
           await cacheEntryRemoved;
@@ -149,7 +146,6 @@ export const messagesApi = createApi({
         } finally {
           const socket = getSocket();
           socket.off('new_message');
-          socket.off('update_chat');
         }
       },
 
