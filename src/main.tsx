@@ -30,7 +30,7 @@ const router = createBrowserRouter([
     children: [{ path: AppRoutes.CHAT_DETAIL, element: <ChatDetail /> }],
   },
   { path: AppRoutes.LOGIN, element: <Login /> },
-  { path: AppRoutes.REDIRECT, element: <Navigate to={AppRoutes.CHAT} /> },
+  { path: AppRoutes.ROOT, element: <Navigate to={AppRoutes.CHAT} /> },
   { path: AppRoutes.REGISTER, element: <Register /> },
   { path: AppRoutes.ERROR, element: <Error /> },
 ]);

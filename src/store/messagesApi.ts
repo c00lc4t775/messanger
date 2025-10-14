@@ -1,5 +1,7 @@
 import { createApi, FetchBaseQueryError } from '@reduxjs/toolkit/query/react';
 
+import { RootState } from '@/store';
+import { selectUser } from '@/store/userSlice';
 import type { Dialog, Message } from '@/types/messages';
 import { getSocket } from '@/utils/socket';
 
@@ -70,7 +72,7 @@ export const messagesApi = createApi({
         if (!incomingData.messages) incomingData.messages = [];
 
         if (normalizedPage > 1) {
-          currentCache.messages = [...currentCache.messages, ...incomingData.messages];
+          currentCache.messages = [...incomingData.messages, ...currentCache.messages];
         } else {
           currentCache.messages = [...incomingData.messages];
         }
@@ -122,16 +124,32 @@ export const messagesApi = createApi({
       async onCacheEntryAdded(_arg, { updateCachedData, cacheDataLoaded, cacheEntryRemoved }) {
         try {
           await cacheDataLoaded;
-          // const socket = getSocket();
+          const socket = getSocket();
 
-          // const handleNewMessage = (message: Message) => {
-          //   updateCachedData((draft) => {
-          //     if (!Array.isArray(draft)) return;
+          const handleNewMessage = (message: Message) => {
+            updateCachedData((draft) => {
+              // const companionId = message.sender.id;
+              // const existingDialogIndex = draft.findIndex(
+              //   (dialog) => dialog.sender.id === companionId || dialog.receiver.id === companionId,
+              // );
+              // const updatedDialog: Dialog = {
+              //   id: message.id,
+              //   contact: message.sender.id === companionId ? message.receiver : message.sender,
+              //   lastMessage: message,
+              // };
+              // if (existingDialogIndex !== -1) {
+              //   const [removedDialog] = draft.splice(existingDialogIndex, 1);
+              //   draft.unshift({
+              //     ...removedDialog,
+              //     lastMessage: message,
+              //   });
+              // } else {
+              //   draft.unshift(updatedDialog);
+              // }
+            });
+          };
 
-          //   });
-          // };
-
-          // socket.on('new_message', handleNewMessage);
+          socket.on('new_message', handleNewMessage);
           await cacheEntryRemoved;
         } catch (error) {
           console.error('Error in dialogs socket handler:', error);
@@ -164,7 +182,6 @@ export const messagesApi = createApi({
         }
       },
     }),
-
     refreshConversation: build.mutation<void, RefreshConversationArgs>({
       queryFn: () => ({ data: undefined }),
       invalidatesTags: (_result, _error, arg) => [{ type: TAG_TYPES.CONVERSATION, id: arg.userId }],
