@@ -7,7 +7,7 @@ export default defineConfig({
   css: {
     preprocessorOptions: {
       scss: {
-        additionalData: `@use "@/styles/global.scss";`,
+        additionalData: `@use "@/styles/global.scss" as global;`,
       },
     },
   },

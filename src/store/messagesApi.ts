@@ -89,55 +89,12 @@ export const messagesApi = createApi({
           const socket = getSocket();
 
           const handleNewMessage = (message: Message) => {
-            const isCurrentChatMessage = message.sender.id === arg.userId || message.receiver.id === arg.userId;
-
-            if (!isCurrentChatMessage) return;
-
             updateCachedData((draft) => {
-              const messageExists = draft.messages.some((m) => m.id === message.id);
-              if (!messageExists) {
-                draft.messages.push(message);
-              }
+              draft.messages.push(message);
             });
-
-            dispatch(
-              messagesApi.util.updateQueryData('getDialogs', { page: 1, limit: 20 }, (draft) => {
-                if (!Array.isArray(draft)) return;
-
-                const companionId = message.sender.id === arg.userId ? message.receiver.id : message.sender.id;
-
-                const existingDialogIndex = draft.findIndex(
-                  (dialog) => dialog.sender.id === companionId || dialog.receiver.id === companionId,
-                );
-
-                const updatedDialog: Dialog = {
-                  id: companionId.toString(),
-                  sender: message.sender,
-                  receiver: message.receiver,
-                  lastMessage: message.text,
-                  createdAt: message.createdAt,
-                };
-
-                if (existingDialogIndex !== -1) {
-                  draft.splice(existingDialogIndex, 1);
-                  draft.unshift(updatedDialog);
-                } else {
-                  draft.unshift(updatedDialog);
-                }
-              }),
-            );
-          };
-
-          const handleChatUpdate = (data: { companionId: number; messages: Message[] }) => {
-            if (data.companionId === arg.userId) {
-              updateCachedData((draft) => {
-                draft.messages = [...data.messages];
-              });
-            }
           };
 
           socket.on('new_message', handleNewMessage);
-          socket.on('update_chat', handleChatUpdate);
           socket.emit('join_chat', { companionId: arg.userId });
 
           await cacheEntryRemoved;
@@ -153,13 +110,9 @@ export const messagesApi = createApi({
     }),
 
     getDialogs: build.query<DialogsResponse, GetDialogsArgs>({
-      query: ({ page = 1, limit = 20 }) => ({
+      query: () => ({
         url: '/messages/dialogs',
         method: 'POST',
-        body: {
-          page: normalizePage(page),
-          limit: normalizeLimit(limit),
-        },
       }),
 
       forceRefetch({ currentArg, previousArg }) {
@@ -171,38 +124,14 @@ export const messagesApi = createApi({
           await cacheDataLoaded;
           const socket = getSocket();
 
-          const handleNewMessage = (message: Message) => {
-            updateCachedData((draft) => {
-              if (!Array.isArray(draft)) return;
+          // const handleNewMessage = (message: Message) => {
+          //   updateCachedData((draft) => {
+          //     if (!Array.isArray(draft)) return;
 
-              const companionId = message.sender.id;
+          //   });
+          // };
 
-              const existingDialogIndex = draft.findIndex(
-                (dialog) => dialog.sender.id === companionId || dialog.receiver.id === companionId,
-              );
-
-              const updatedDialog: Dialog = {
-                id: companionId.toString(),
-                sender: message.sender,
-                receiver: message.receiver,
-                lastMessage: message.text,
-                createdAt: message.createdAt,
-              };
-
-              if (existingDialogIndex !== -1) {
-                const [removedDialog] = draft.splice(existingDialogIndex, 1);
-                draft.unshift({
-                  ...removedDialog,
-                  lastMessage: message.text,
-                  createdAt: message.createdAt,
-                });
-              } else {
-                draft.unshift(updatedDialog);
-              }
-            });
-          };
-
-          socket.on('new_message', handleNewMessage);
+          // socket.on('new_message', handleNewMessage);
           await cacheEntryRemoved;
         } catch (error) {
           console.error('Error in dialogs socket handler:', error);

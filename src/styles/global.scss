@@ -18,3 +18,9 @@ $blue-light: #c9edfc;
 $text-title: #121f24;
 $text-body: #4e4e4e;
 $line: #ccc;
+
+@mixin mobile {
+  @media (max-width: 768px) {
+    @content;
+  }
+}

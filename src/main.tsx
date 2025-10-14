@@ -4,7 +4,7 @@ import { ConfigProvider } from 'antd';
 import { lazy, StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Provider } from 'react-redux';
-import { createBrowserRouter, RouterProvider } from 'react-router';
+import { createBrowserRouter, Navigate, RouterProvider } from 'react-router';
 
 import { Error } from '@/pages/error/Error';
 
@@ -30,6 +30,7 @@ const router = createBrowserRouter([
     children: [{ path: AppRoutes.CHAT_DETAIL, element: <ChatDetail /> }],
   },
   { path: AppRoutes.LOGIN, element: <Login /> },
+  { path: AppRoutes.REDIRECT, element: <Navigate to={AppRoutes.CHAT} /> },
   { path: AppRoutes.REGISTER, element: <Register /> },
   { path: AppRoutes.ERROR, element: <Error /> },
 ]);

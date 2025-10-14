@@ -36,9 +36,10 @@ const ChatDetail: FC = () => {
 
   const [sendMessage] = useSendMessageMutation();
 
-  // Теперь сообщения уже отсортированы от старых к новым
-  const messages = conversationData?.messages.slice().reverse() ?? [];
-
+  const unSortMessages = conversationData?.messages || [];
+  const messages = [...unSortMessages].sort(
+    (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
+  );
   const hasNextPage = conversationData ? page < conversationData.pagination.totalPages : false;
 
   const handleLoadMore = () => {

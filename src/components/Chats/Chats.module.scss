@@ -1,14 +1,3 @@
-@mixin mobile {
-  @media (max-width: 600px) {
-    @content;
-  }
-}
-
-@mixin tablet {
-  @media (max-width: 900px) {
-    @content;
-  }
-}
 
 .loadingContainer,
 .errorContainer,
@@ -41,7 +30,7 @@
     text-align: center;
     gap: 12px;
 
-    @include mobile {
+    @include global.mobile {
       flex-direction: column;
       height: 100%;
       width: 100%;
@@ -58,12 +47,8 @@
   display: flex;
   flex-direction: column;
   overflow-y: auto;
-  @include tablet {
-    width: 280px;
-    padding: 16px;
-  }
 
-  @include mobile {
+  @include global.mobile {
     width: 100%;
     height: 100%;
     border-radius: 0;
@@ -76,7 +61,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  @include mobile {
+  @include global.mobile {
     flex-direction: row;
     padding-bottom: 8px;
   }
@@ -87,7 +72,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  @include mobile {
+  @include global.mobile {
     margin-bottom: 8px;
     gap: 4px;
   }
@@ -95,7 +80,7 @@
 
 .section {
   flex: 1;
-  @include mobile {
+  @include global.mobile {
   }
 }
 
@@ -104,7 +89,7 @@
   align-items: center;
   justify-content: space-between;
   margin-bottom: 8px;
-  @include mobile {
+  @include global.mobile {
     margin-bottom: 4px;
   }
 }
@@ -116,7 +101,7 @@
   &:hover {
     background: var(--blue-light);
   }
-  @include mobile {
+  @include global.mobile {
     font-size: 14px;
     padding: 8px 4px;
   }
@@ -129,14 +114,14 @@
 .addIcon {
   font-size: 20px;
   cursor: pointer;
-  @include mobile {
+  @include global.mobile {
     font-size: 18px;
   }
 }
 
 .collapseButton {
   font-size: 18px;
-  @include mobile {
+  @include global.mobile {
     font-size: 16px;
   }
 }
