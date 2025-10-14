@@ -61,7 +61,7 @@ export const messagesApi = createApi({
         },
       }),
 
-      serializeQueryArgs: ({ queryArgs }) => String(queryArgs.userId ?? 'unknown'),
+      serializeQueryArgs: ({ queryArgs }) => queryArgs.userId ?? 'unknown',
 
       merge: (currentCache, incomingData, { arg }) => {
         const normalizedPage = normalizePage(arg.page);
@@ -122,7 +122,7 @@ export const messagesApi = createApi({
       async onCacheEntryAdded(_arg, { updateCachedData, cacheDataLoaded, cacheEntryRemoved }) {
         try {
           await cacheDataLoaded;
-          const socket = getSocket();
+          // const socket = getSocket();
 
           // const handleNewMessage = (message: Message) => {
           //   updateCachedData((draft) => {
