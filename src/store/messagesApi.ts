@@ -17,7 +17,7 @@ interface ConversationResponse {
   };
 }
 
-type DialogsResponse = Dialog[];
+type DialogsResponse = Message[];
 
 type GetConversationArgs = {
   userId: number;
@@ -117,10 +117,6 @@ export const messagesApi = createApi({
         method: 'POST',
       }),
 
-      forceRefetch({ currentArg, previousArg }) {
-        return currentArg?.page !== previousArg?.page || currentArg?.limit !== previousArg?.limit;
-      },
-
       async onCacheEntryAdded(_arg, { updateCachedData, cacheDataLoaded, cacheEntryRemoved }) {
         try {
           await cacheDataLoaded;
@@ -128,24 +124,18 @@ export const messagesApi = createApi({
 
           const handleNewMessage = (message: Message) => {
             updateCachedData((draft) => {
-              // const companionId = message.sender.id;
-              // const existingDialogIndex = draft.findIndex(
-              //   (dialog) => dialog.sender.id === companionId || dialog.receiver.id === companionId,
-              // );
-              // const updatedDialog: Dialog = {
-              //   id: message.id,
-              //   contact: message.sender.id === companionId ? message.receiver : message.sender,
-              //   lastMessage: message,
-              // };
-              // if (existingDialogIndex !== -1) {
-              //   const [removedDialog] = draft.splice(existingDialogIndex, 1);
-              //   draft.unshift({
-              //     ...removedDialog,
-              //     lastMessage: message,
-              //   });
-              // } else {
-              //   draft.unshift(updatedDialog);
-              // }
+              const existingMessageIndex = draft.findIndex(
+                (item) =>
+                  (item.sender.id === message.sender.id && item.receiver.id === message.receiver.id) ||
+                  (item.sender.id === message.receiver.id && item.receiver.id === message.sender.id),
+              );
+
+              if (existingMessageIndex !== -1) {
+                draft.splice(existingMessageIndex, 1);
+                draft.unshift(message);
+              } else {
+                draft.unshift(message);
+              }
             });
           };
 

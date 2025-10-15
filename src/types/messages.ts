@@ -21,7 +21,7 @@ export interface Message {
 }
 
 export interface Dialog {
-  id: number;
+  id?: number;
   contact: Contact;
   lastMessage: Message;
 }

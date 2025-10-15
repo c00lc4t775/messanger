@@ -11,7 +11,7 @@ import { generatePath, Link, Outlet } from 'react-router-dom';
 import { useTruncateText } from '@/hooks/useTruncateText';
 import { useUser } from '@/hooks/useUser';
 import { useGetDialogsQuery } from '@/store/messagesApi';
-import type { Dialog } from '@/types/messages';
+import type { Message } from '@/types/messages';
 import { AppRoutes } from '@/utils';
 
 import styles from './Chats.module.scss';
@@ -25,19 +25,15 @@ const Chats: FC = () => {
   const [isCollapsed, setCollapsed] = useState(true);
   const isMobile = useMediaQuery({ maxWidth: 600 });
   const truncateText = useTruncateText();
-  const limit = 20;
-  const page = 1;
 
-  // Реф для контейнера виртуализации
   const listRef = useRef<HTMLDivElement>(null);
 
-  const { data, isLoading, isError } = useGetDialogsQuery({ limit, page }, { refetchOnMountOrArgChange: true });
+  const { data, isLoading, isError } = useGetDialogsQuery({});
 
-  // Виртуализатор должен быть объявлен здесь, а не внутри renderItem
   const rowVirtualizer = useVirtualizer({
     count: data?.length || 0,
     getScrollElement: () => listRef.current,
-    estimateSize: () => 80, // Примерная высота одного элемента
+    estimateSize: () => 80,
     overscan: 5,
   });
 
@@ -124,7 +120,7 @@ const Chats: FC = () => {
                                 <Avatar>{companionName[0]}</Avatar>
                                 <div className={styles.chatInfo}>
                                   <div className={styles.chatName}>{companionName}</div>
-                                  <div className={styles.lastMessage}>{truncateText(item.text, 15)}</div>
+                                  <div className={styles.lastMessage}>{truncateText(item.text, 10)}</div>
                                 </div>
                               </div>
                             </div>
